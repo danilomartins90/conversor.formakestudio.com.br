@@ -53,7 +53,6 @@ novo_conversor/
     zip.js              leitura e escrita de ZIP (o 3MF é um zip)
     conversor.js        toda a lógica de leitura e conversão (sem DOM, roda também no Node)
     app.js              a tela
-    acesso.js           tela de senha (SHA-256 de sal + senha; como trocar está no próprio arquivo)
   tools/
     gerar_perfis.py     gera js/perfis.js a partir dos fatiadores oficiais e do código-fonte do OrcaSlicer
     testes/             scripts de validação (ver seção 11)
@@ -253,7 +252,7 @@ O filamento da AD5X é `Generic PLA @System`, o mesmo da ferramenta de referênc
 
 ## 8. A tela (`index.html`, `style.css`, `js/app.js`)
 
-- **Senha** (`js/acesso.js`, pedida pelo Danilo em 2026-12-18 "só para evitar robozinhos"): a página abre numa tela de senha. O arquivo guarda só o SHA-256 de `formake-conversor:` + senha, e a liberação fica no `sessionStorage` até fechar a aba. É barreira leve: quem lê o JavaScript pula a tela, e a senha atual é fraca. Ele foi avisado e aceitou. O `crypto.subtle` só existe em https, localhost e `file://`. O teste do navegador entra com a senha.
+- **Sem senha**: a tela de senha (`js/acesso.js`) foi removida em 2026-12-18, a pedido do Danilo, quando o conversor passou a rodar só localmente (sem GitHub Pages).
 - **Tela inicial**: título e uma área grande para escolher o arquivo. Dá para soltar o 3MF em qualquer lugar da página.
 - **Com arquivo aberto** (enxugado em 2026-12-18, porque o Danilo achou a tela confusa e com informação demais):
   - Faixa no topo: título do modelo, uma linha com autor, impressora e perfil de origem, e as cores (o detalhe de cada filamento fica na dica ao passar o mouse). À direita, o arquivo (nome, tamanho, mesas, "Trocar arquivo").
@@ -403,7 +402,7 @@ Lista revisada com o Danilo em 2026-12-18. Ele pediu para registrar e continuar 
 8. **Torre de purga que desvia das peças.** Hoje ela pode cair sobre uma peça quando a mesa de destino é menor. A referência procura um lugar livre.
 9. **Creator 5 com mais de 4 cores: decidido em 2026-12-18, continuar bloqueando.**
 10. **Mais impressoras**, se ele tiver alguma em vista.
-11. **Licença AGPL do OrcaSlicer.** Sem o rodapé, a página não diz de onde vêm as abas e os rótulos. Para uso próprio com senha, provavelmente não pesa (inferência, não análise jurídica). Rever se o conversor virar serviço para outras pessoas.
+11. **Licença AGPL do OrcaSlicer.** Sem o rodapé, a página não diz de onde vêm as abas e os rótulos. Para uso próprio e local, provavelmente não pesa (inferência, não análise jurídica). Rever se o conversor virar serviço para outras pessoas.
 
 **Pontos técnicos conhecidos, sem decisão pendente:**
 

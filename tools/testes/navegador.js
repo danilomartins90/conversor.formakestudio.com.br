@@ -1,6 +1,5 @@
 // Abre o index.html real no Chrome headless (protocolo DevTools) e exercita a tela.
 // Uso: mkdir -p <tmp>/telas && node tools/testes/navegador.js <raiz do projeto> <tmp> <pasta com os .3mf originais>
-// Entra com a senha danilo123 (js/acesso.js).
 // Precisa de ABACATE.3mf e Mini+Jesus+Otimizado.3mf na pasta dos originais.
 const { spawn } = require('child_process');
 const fs = require('fs'), path = require('path'), url = require('url');
@@ -34,14 +33,6 @@ const espera = (ms) => new Promise(r => setTimeout(r, ms));
     return { ativa: [...document.querySelectorAll('.opcao.ativa b')].map(b => b.textContent).join(','), opcoes: document.querySelectorAll('.opcao').length, titulo: document.getElementById('titulo-comparacao').textContent, placar: [...document.querySelectorAll('.ponto')].map(p => p.textContent).join(' / '), download: !document.getElementById('conversao').hidden, linhas: document.querySelectorAll('.comp-linha').length }; })()`);
   await cdp('Page.enable'); await cdp('Runtime.enable'); await cdp('Log.enable');
   await cdp('Page.navigate', { url: url.pathToFileURL(path.join(R, 'index.html')).href }); await espera(1500);
-  await foto('t0-login.png', 1600, 900);
-  const entrar = (senha) => js(`(async () => { document.getElementById('senha').value = ${JSON.stringify(senha)}; document.getElementById('form-login').requestSubmit();
-    await new Promise(r => setTimeout(r, 300)); return { status: document.getElementById('status-login').textContent, bloqueado: document.body.classList.contains('bloqueado'), inicioVisivel: !document.getElementById('inicio').hidden }; })()`);
-  console.log('senha errada:', JSON.stringify(await entrar('errada')));
-  await foto('t0b-login-erro.png', 1600, 900);
-  console.log('senha certa:', JSON.stringify(await entrar('danilo123')));
-  await cdp('Page.reload'); await espera(1500);
-  console.log('depois de recarregar continua liberado:', await js(`!document.body.classList.contains('bloqueado') && document.getElementById('login').hidden`));
   await foto('t1-inicio.png', 1600, 900);
 
   console.log('abrir ABACATE:', JSON.stringify(await soltarArquivo('ABACATE.3mf')));

@@ -107,23 +107,6 @@ button, a, label { -webkit-tap-highlight-color: transparent; }
 
 #arquivo { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 
-/* senha */
-.login { display: grid; place-items: center; padding: 8vh 0 12vh; }
-.login form { width: min(400px, 100%); padding: 30px 28px; }
-.login h2 { margin: 0 0 22px; font-size: 2rem; }
-.login h2 span { color: var(--orange); }
-.login label { display: block; margin-bottom: 6px; color: var(--muted); font-size: 0.86rem; font-weight: 600; }
-.login input {
-  width: 100%;
-  padding: 12px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 12px;
-  color: var(--white);
-  background: rgba(255, 255, 255, 0.06);
-  font: inherit;
-}
-.login input:focus { border-color: rgba(255, 157, 0, 0.7); outline: none; }
-
 /* antes de abrir um arquivo */
 .inicio { max-width: 780px; margin: 0 auto; padding: 5vh 0 8vh; text-align: center; }
 .inicio .eyebrow { font-size: 0.78rem; letter-spacing: 0.18em; }

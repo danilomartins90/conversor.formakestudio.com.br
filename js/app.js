@@ -365,10 +365,9 @@ function mostrarComparacao(previa) {
 $('arquivo').addEventListener('change', (ev) => carregar(ev.target.files[0]));
 $('baixar').addEventListener('click', baixar);
 
-// O arquivo pode ser solto em qualquer lugar da pagina, depois da senha.
+// O arquivo pode ser solto em qualquer lugar da pagina.
 let arrastando = 0;
-const bloqueado = () => document.body.classList.contains('bloqueado');
-const marcar = (ligado) => document.body.classList.toggle('arrastando', ligado && !bloqueado());
+const marcar = (ligado) => document.body.classList.toggle('arrastando', ligado);
 window.addEventListener('dragenter', (ev) => { ev.preventDefault(); arrastando++; marcar(true); });
 window.addEventListener('dragover', (ev) => ev.preventDefault());
 window.addEventListener('dragleave', () => { arrastando = Math.max(0, arrastando - 1); if (!arrastando) marcar(false); });
@@ -376,6 +375,6 @@ window.addEventListener('drop', (ev) => {
   ev.preventDefault();
   arrastando = 0;
   marcar(false);
-  if (!bloqueado()) carregar(ev.dataTransfer.files[0]);
+  carregar(ev.dataTransfer.files[0]);
 });
 })();
