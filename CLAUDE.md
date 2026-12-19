@@ -48,6 +48,11 @@ novo_conversor/
   index.html            a página (abre com dois cliques, não precisa de servidor)
   style.css             visual do site formakestudio.com.br
   assets/logo-formake.webp   logo copiado do site dele
+  assets/fontes/        Baloo 2 e Inter (woff2, latin e latin-ext) e o fontes.css, para funcionar sem internet
+  electron/
+    main.js             processo principal do app de desktop (janela, links externos, download)
+    icon.png            ícone do app (logo sobre o azul-marinho do site, 512×512)
+  package.json          Electron e electron-builder (só desenvolvimento) e a configuração do AppImage
   js/
     perfis.js           GERADO. Perfis dos fatiadores oficiais achatados + abas e rótulos do Orca. Não editar à mão.
     zip.js              leitura e escrita de ZIP (o 3MF é um zip)
@@ -78,7 +83,24 @@ Não restaure nada da lixeira sem ele pedir. Os testes recebem a pasta dos origi
 
 Os scripts usam `<script src>` clássico com um objeto global (`PERFIS`, `Zip`, `Conversor`), e não módulos ES, de propósito: assim a página funciona aberta direto do disco (`file://`). `zip.js`, `conversor.js` e `perfis.js` também exportam por `module.exports`, para os testes no Node.
 
-Não há dependências externas. O ZIP usa as APIs nativas do navegador (`DecompressionStream` e `CompressionStream` com `deflate-raw`). A única requisição externa da página é a das fontes do Google Fonts (Baloo 2 e Inter), como no site dele.
+A página não tem dependências externas. O ZIP usa as APIs nativas do navegador (`DecompressionStream` e `CompressionStream` com `deflate-raw`). As fontes (Baloo 2 e Inter, licença OFL) ficam em `assets/fontes/` desde 2026-12-19; antes vinham do Google Fonts. A página não faz nenhuma requisição externa.
+
+### App de desktop (AppImage)
+
+Em 2026-12-19 o Danilo pediu para rodar o conversor como programa no Linux, e não mais no navegador. O app é um Electron que abre o mesmo `index.html`: a lógica e a tela não mudaram, e a página continua abrindo com dois cliques. `electron/main.js` só cuida da janela (abre maximizada), manda links `http(s)` para o navegador do sistema, bloqueia qualquer outra navegação e salva o download direto na pasta Downloads do usuário (sem perguntar; nome repetido ganha " (1)", como no Chrome).
+
+```bash
+npm install          # só na primeira vez: Electron 45.8.2 e electron-builder 26.18.0, versões fixas
+npm start            # roda o app a partir do código, sem empacotar
+npm run appimage     # gera dist/Conversor-3MF-<versão>.AppImage (~126 MB, quase tudo é o Chromium)
+```
+
+- A versão do app é o `version` do `package.json` (hoje 2.0.0). O `main.js` a escreve no rodapé (`#versao`, canto inferior direito); no navegador o rodapé fica vazio. O `?v=` do `index.html` não importa no app.
+- Só entram no pacote os arquivos listados em `build.files` do `package.json`. Arquivo novo usado pela página tem que entrar ali.
+- O fusível `runAsNode` está desligado (`build.electronFuses`). Sem isso o app não abre a partir do terminal do VS Code, que exporta `ELECTRON_RUN_AS_NODE=1`.
+- Pelo mesmo motivo, `npm start` dentro do terminal do VS Code precisa de `env -u ELECTRON_RUN_AS_NODE npm start` (o fusível só vale para o pacote gerado).
+- Se mudar a página, os perfis ou o conversor, é preciso gerar o AppImage de novo.
+- Testado em 2026-12-19: o AppImage abre, carrega as fontes locais, não faz requisição externa, converte e salva em `~/Downloads`; o arquivo salvo é idêntico byte a byte ao que `conversor.js` gera no Node.
 
 ## 5. Como um 3MF da Bambu é por dentro
 

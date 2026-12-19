@@ -348,6 +348,15 @@ button.primario:disabled { opacity: 0.45; box-shadow: none; cursor: not-allowed;
 
 main.container { padding-bottom: 40px; }
 
+.rodape {
+  position: absolute;
+  right: 16px;
+  bottom: 10px;
+  color: var(--muted);
+  font-size: 12px;
+  opacity: 0.7;
+}
+
 @keyframes pulse {
   0%, 100% { transform: scale(1); opacity: 1; }
   50% { transform: scale(0.72); opacity: 0.55; }

@@ -1,0 +1,44 @@
+{
+  "name": "conversor-3mf",
+  "productName": "Conversor 3MF",
+  "desktopName": "conversor-3mf.desktop",
+  "version": "2.0.0",
+  "description": "Converte projetos 3MF do Bambu Studio para Anycubic Kobra X, Flashforge AD5X e Creator 5",
+  "private": true,
+  "author": "Formake Studio",
+  "homepage": "https://formakestudio.com.br",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "appimage": "electron-builder --linux AppImage"
+  },
+  "build": {
+    "appId": "br.com.formakestudio.conversor3mf",
+    "electronFuses": {
+      "runAsNode": false
+    },
+    "directories": {
+      "output": "dist",
+      "buildResources": "electron"
+    },
+    "files": [
+      "index.html",
+      "style.css",
+      "assets/**/*",
+      "js/**/*",
+      "electron/main.js",
+      "electron/icon.png"
+    ],
+    "linux": {
+      "target": "AppImage",
+      "icon": "electron/icon.png",
+      "category": "Graphics",
+      "syncDesktopName": true,
+      "artifactName": "Conversor-3MF-${version}.AppImage"
+    }
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  }
+}
