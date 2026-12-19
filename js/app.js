@@ -1,384 +1,381 @@
-import { readBytes } from "./zip.js?version=1.0.1";
-import {
-  readProject,
-  chooseProcess,
-  describeDifferences,
-  checkFit,
-  planConversion,
-  convertProject,
-} from "./converter.js?version=1.0.1";
-
-const APP_VERSION = "1.0.1";
-const MAX_LISTED = 80;
+// Tela: com um arquivo aberto, o resumo fica numa faixa no topo, a escolha da impressora
+// e o download na lateral, e a comparacao autor x destino ocupa o resto da tela.
+(function () {
+'use strict';
 
 const $ = (id) => document.getElementById(id);
-const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const formatValue = (value) => (Array.isArray(value) ? (new Set(value).size === 1 ? value[0] : value.join(", ")) : value ?? "-");
+const estado = { projeto: null, destinoId: null, filtro: null, todosAbertos: false };
+const TELA = PERFIS.interface;
 
-const state = {
-  printers: [],
-  keys: null,
-  labels: {},
-  project: null,
-  file: null,
-  printer: null,
-  machine: null,
-  process: null,
-  carry: new Set(),
-  rows: [],
-  thumbUrls: [],
-};
-
-const cache = new Map();
-async function loadData(path) {
-  if (!cache.has(path)) {
-    cache.set(path, fetch(`data/${path}?version=${APP_VERSION}`).then((response) => {
-      if (!response.ok) throw new Error(`Não foi possível carregar data/${path} (${response.status}).`);
-      return response.json();
-    }));
+function el(tag, props, ...filhos) {
+  const no = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (k === 'class') no.className = v;
+    else if (k === 'aoClicar') no.addEventListener('click', v);
+    else no.setAttribute(k, v);
   }
-  return cache.get(path);
+  for (const f of filhos) if (f != null && f !== '') no.append(f);
+  return no;
 }
 
-function showError(message) {
-  $("formError").textContent = message;
-  $("formError").hidden = !message;
+const tem = (v) => v != null && String(v) !== '';
+
+function tamanho(bytes) {
+  const mb = bytes / 1048576;
+  return (mb >= 10 ? mb.toFixed(0) : mb.toFixed(1)).replace('.', ',') + ' MB';
 }
 
-function setStatus(message) {
-  $("loadStatus").textContent = message || "";
-  $("loadStatus").hidden = !message;
+// Os textos do MakerWorld chegam com as entidades HTML escapadas mais de uma vez.
+function semEntidades(s) {
+  const troca = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&apos;': "'" };
+  let t = String(s || '');
+  for (let i = 0; i < 3; i++) t = t.replace(/&(amp|lt|gt|quot|#39|apos);/g, (m) => troca[m]);
+  return t;
 }
 
-const swatch = (colour) => `<span class="swatch" style="background:${escapeHtml(String(colour).slice(0, 7))}"></span>`;
+function mesaEm(area) {
+  const r = Conversor.retangulo(area);
+  return r ? (r.x1 - r.x0) + ' × ' + (r.y1 - r.y0) + ' mm' : '';
+}
 
-// ---------- step 1: source project ----------
+function status(id, texto, classe) {
+  const no = $(id);
+  no.textContent = texto || '';
+  no.className = 'status' + (classe ? ' ' + classe : '');
+}
 
-async function openFile(file) {
-  showError("");
-  setStatus("Lendo o arquivo…");
+function cor(hex, dica) {
+  return el('span', { class: 'cor', style: 'background:' + (/^#[0-9A-Fa-f]{6,8}$/.test(hex) ? hex : '#898989'), title: dica || hex });
+}
+
+function contagem(n) {
+  return n + (n === 1 ? ' cor' : ' cores');
+}
+
+// O valor como o fatiador mostra: nome da opcao da lista, caixa marcada, numero com unidade.
+function valorNaTela(chave, valor) {
+  if (valor === null || valor === undefined) return '';
+  const o = TELA.opcoes[chave] || {};
+  const v = Conversor.canonico(chave, Conversor.traduzir(chave, valor));
+  if (o.valores && o.valores[v]) return o.valores[v];
+  if (/^coBool/.test(o.tipo || '')) return v === '1' ? '☑ marcado' : v === '0' ? '☐ desmarcado' : v;
+  if (!o.unidade || v.endsWith('%')) return v;
+  const unidade = o.unidade.split(/ o[ur] /)[0];
+  return unidade === '%' ? v + '%' : v + ' ' + unidade;
+}
+
+/* ---------- arquivo e resumo ---------- */
+
+function avisarArquivo(texto, classe) {
+  status('status-inicio', texto, classe);
+  status('status-troca', texto, classe);
+}
+
+// Se a leitura falhar, o projeto que ja estava aberto continua na tela.
+async function carregar(arquivo) {
+  if (!arquivo) return;
+  avisarArquivo('Lendo ' + arquivo.name + '…');
+  let projeto;
   try {
-    const project = await readProject(await file.arrayBuffer(), setStatus);
-    state.project = project;
-    state.file = file;
-    // The target printer is always picked by hand for each file.
-    state.printer = null;
-    state.machine = null;
-    state.process = null;
-    for (const id of ["authorSection", "actions"]) $(id).hidden = true;
-    $("warnings").innerHTML = "";
-    setStatus("");
-    await renderSource();
-    $("targetSection").hidden = false;
-    renderPrinterList();
-  } catch (error) {
-    console.error(error);
-    state.project = null;
-    setStatus("");
-    showError(error.message || String(error));
+    projeto = await Conversor.abrir(await arquivo.arrayBuffer(), arquivo.name, (msg) => avisarArquivo(msg + '…'));
+  } catch (e) {
+    avisarArquivo(e.message || String(e), 'erro');
+    return;
+  } finally {
+    $('arquivo').value = '';
   }
+  avisarArquivo('');
+  estado.projeto = projeto;
+  estado.filtro = null;
+  $('inicio').hidden = true;
+  $('trabalho').hidden = false;
+  document.body.classList.add('com-projeto');
+  $('nome-arquivo').textContent = arquivo.name;
+  $('tamanho-arquivo').textContent = tamanho(arquivo.size) + ' · ' + (projeto.mesas.length === 1 ? '1 mesa' : projeto.mesas.length + ' mesas');
+  mostrarResumo();
+  mostrarDestinos();
 }
 
-async function renderSource() {
-  const { project, file } = state;
-  const source = project.source;
-  $("dropZone").classList.add("loaded");
-  $("dropZone").innerHTML = `<span class="drop-file"><strong>${escapeHtml(file.name)}</strong><span>${(file.size / 1048576).toFixed(1)} MB</span></span><span class="drop-change">Trocar arquivo</span>`;
-  $("sourcePrinter").textContent = source.printer || "Não identificada";
-  const bed = source.bed ? `${source.bed.width}×${source.bed.depth} mm` : "mesa desconhecida";
-  $("sourceDetails").textContent = `Bico ${source.nozzle || "?"} · ${bed}`;
-  $("sourceProcess").textContent = source.process || "-";
-  const count = project.authorChanges.print.length;
-  $("sourceAuthor").textContent = count ? `${count} ${count === 1 ? "ajuste" : "ajustes"} do autor no processo` : "Sem ajustes do autor no processo";
+// Modelo, autor, impressora e perfil de origem, e as cores. O detalhe de cada filamento fica na dica.
+function mostrarResumo() {
+  const p = estado.projeto, c = p.cfg;
+  const autor = semEntidades(p.metadados.Designer);
+  const cores = el('span', { class: 'cores' });
+  (c.filament_colour || []).forEach((hex, i) => {
+    const usado = p.usados.includes(i + 1);
+    const tipo = (c.filament_type || [])[i] || '', perfil = (c.filament_settings_id || [])[i] || '';
+    const quadro = cor(hex, (i + 1) + ' · ' + [tipo, perfil].filter(tem).join(' · ') + (usado ? '' : ' (não usado)'));
+    if (!usado) quadro.classList.add('fora');
+    cores.append(quadro);
+  });
+  const usadas = p.usados.length, total = (c.filament_colour || []).length;
+  $('resumo').replaceChildren(
+    el('p', { class: 'titulo-modelo' }, semEntidades(p.metadados.Title) || p.nome),
+    el('p', { class: 'autor-modelo' }, [autor ? 'por ' + autor : '', c.printer_settings_id || c.printer_model, c.print_settings_id].filter(tem).join(' · ')),
+    el('div', { class: 'linha-cores' }, cores,
+      el('small', null, contagem(usadas) + (usadas < total ? (usadas === 1 ? ' usada de ' : ' usadas de ') + total : ''))));
+}
 
-  $("sourceFilaments").innerHTML = project.filaments.map((f) => {
-    const used = project.usedFilaments.includes(f.index);
-    return `<div class="filament-chip${used ? "" : " unused"}">${swatch(f.colour)}<span><strong>${f.index} · ${escapeHtml(f.type || "?")}</strong><small>${escapeHtml(f.name)}${used ? "" : " · não usado"}</small></span></div>`;
-  }).join("");
+/* ---------- impressora, previa e download ---------- */
 
-  for (const url of state.thumbUrls) URL.revokeObjectURL(url);
-  state.thumbUrls = [];
-  $("filamentsTitle").textContent = project.filaments.length === 1 ? "Filamento do projeto" : `${project.filaments.length} filamentos no projeto`;
-  $("platesTitle").textContent = project.plates.length === 1 ? "1 mesa" : `${project.plates.length} mesas`;
-  const cards = [];
-  for (const plate of project.plates) {
-    const entry = plate.thumbnail && project.entries.find((e) => e.name === plate.thumbnail);
-    let image = "";
-    if (entry) {
-      const url = URL.createObjectURL(new Blob([await readBytes(entry)], { type: "image/png" }));
-      state.thumbUrls.push(url);
-      image = `<img src="${url}" alt="Mesa ${plate.id}" />`;
-    }
-    const colours = plate.filaments.map((i) => swatch(project.filaments[i - 1]?.colour || "#ccc")).join("");
-    cards.push(`<div class="plate">${image || '<div class="plate-empty">sem imagem</div>'}<div><strong>Mesa ${plate.id}${plate.name ? ` · ${escapeHtml(plate.name)}` : ""}</strong><small>${plate.instances.length} ${plate.instances.length === 1 ? "objeto" : "objetos"}</small><div class="swatches">${colours}</div></div></div>`);
+function descricao(d) {
+  const bicos = (d.maquina.nozzle_diameter || ['0.4']).length;
+  return (bicos === 1 ? '1 bico' : bicos + ' bicos') + ' · ' + mesaEm(d.maquina.printable_area);
+}
+
+function mostrarDestinos() {
+  const caixa = $('destinos');
+  caixa.replaceChildren();
+  const escolhido = PERFIS.destinos[estado.destinoId];
+  const grade = el('div', { class: 'opcoes' });
+  for (const [id, d] of Object.entries(PERFIS.destinos)) {
+    grade.append(el('button', {
+      type: 'button', class: 'opcao' + (id === estado.destinoId ? ' ativa' : ''),
+      'aria-pressed': id === estado.destinoId ? 'true' : 'false', aoClicar: () => escolher(id),
+    }, el('b', null, d.nome), el('small', null, descricao(d))));
   }
-  $("plates").innerHTML = cards.join("");
-  $("sourceInfo").hidden = false;
+  caixa.append(grade);
+  const previa = escolhido ? Conversor.previa(estado.projeto, escolhido) : null;
+  mostrarPrevia(previa);
+  mostrarComparacao(previa);
 }
 
-// ---------- step 2: target printer ----------
-
-// Only printers with the original project's nozzle are offered.
-function sameNozzlePrinters() {
-  const nozzle = Number(state.project?.source.nozzle);
-  const same = state.printers.filter((p) => Number(p.nozzle) === nozzle);
-  return same.length ? same : state.printers;
+function escolher(id) {
+  estado.destinoId = id;
+  mostrarDestinos();
 }
 
-const searchWords = (text) => String(text).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().split(/[^a-z0-9.]+/).filter(Boolean);
+function mostrarPrevia(previa) {
+  const p = estado.projeto, d = PERFIS.destinos[estado.destinoId];
+  $('conversao').hidden = !previa;
+  status('status-conversao', '');
+  if (!previa) return;
 
-// Each term must start a word of brand + model, so "x" finds "Kobra X" but not "Max". A term may
-// also span words without separators ("ender3" finds "Ender-3").
-function searchRank(printer, terms) {
-  if (!terms.length) return 0;
-  const words = searchWords(`${printer.brand} ${printer.model}`);
-  const starts = words.map((_, i) => words.slice(i).join(""));
-  if (!terms.every((t) => starts.some((s) => s.startsWith(t)))) return -1;
-  const phrase = terms.join(" ");
-  const model = searchWords(printer.model).join(" ");
-  const full = words.join(" ");
-  if (model === phrase || full === phrase) return 0;
-  if (` ${full}`.includes(` ${phrase}`)) return 1;
-  return 2;
+  const { plano } = previa;
+  const caixa = $('previa');
+  caixa.replaceChildren();
+
+  const paleta = el('span', { class: 'cores' });
+  plano.cores.forEach((hex, i) => paleta.append(cor(hex, 'Filamento ' + (i + 1) + (plano.antigos[i] ? '' : ' (vago)'))));
+  caixa.append(el('div', { class: 'linha-cores' }, el('h3', null, 'Paleta'), paleta,
+    el('small', null, p.mesas.length === 1 ? '1 mesa' : p.mesas.length + ' mesas')));
+
+  // O que impede a conversao fica junto do botao; o resto, abaixo dele.
+  $('bloqueios').replaceChildren(...plano.erros.map((e) => el('div', { class: 'nota-caixa erro' }, e)));
+  for (const a of plano.avisos) caixa.append(el('div', { class: 'nota-caixa aviso' }, a));
+  const fatiador = PERFIS.fatiadores[d.fatiador];
+  caixa.append(el('p', { class: 'nota' },
+    'Abre no ' + fatiador.nome + ' ' + fatiador.versao + ' com o perfil "' + d.nome_processo + '". ' +
+    'Filamento "' + d.nome_filamento + '": se for outro material, troque no fatiador antes de fatiar.'));
+  $('baixar').disabled = plano.erros.length > 0;
 }
 
-function renderPrinterList() {
-  const terms = searchWords($("printerSearch").value);
-  const pool = sameNozzlePrinters();
-  $("targetIntro").textContent = pool === state.printers
-    ? "Perfis de impressora do OrcaSlicer. O bico do projeto não foi identificado, então todas as impressoras são mostradas."
-    : `Perfis de impressora do OrcaSlicer com bico ${state.project.source.nozzle} mm, o mesmo do projeto original. Impressoras com mais de um bico ainda não são suportadas.`;
-  const matches = pool
-    .map((p, index) => ({ p, index, rank: searchRank(p, terms) }))
-    .filter((m) => m.rank >= 0)
-    .sort((a, b) => a.rank - b.rank || a.index - b.index)
-    .map((m) => m.p);
-  const shown = matches.slice(0, MAX_LISTED);
-  $("printerList").innerHTML = shown.map((p) => {
-    const selected = state.printer?.id === p.id;
-    const bed = p.bed ? `${p.bed[0]}×${p.bed[1]} mm` : "";
-    return `<button type="button" class="printer-item${selected ? " selected" : ""}" data-id="${escapeHtml(p.id)}" role="option" aria-selected="${selected}">
-      <strong>${escapeHtml(p.model)}</strong>
-      <small>${escapeHtml(p.brand)} · bico ${escapeHtml(p.nozzle)} · ${bed}${p.multi ? " · multicor" : " · uma cor"}</small>
-    </button>`;
-  }).join("") || '<p class="hint">Nenhuma impressora encontrada.</p>';
-  $("printerCount").textContent = matches.length > MAX_LISTED
-    ? `Mostrando ${MAX_LISTED} de ${matches.length}. Refine a busca.`
-    : `${matches.length} ${matches.length === 1 ? "impressora" : "impressoras"}.`;
-}
-
-async function selectPrinter(id) {
-  showError("");
-  const printer = state.printers.find((p) => p.id === id);
-  if (!printer) return;
+async function baixar() {
+  const p = estado.projeto, d = PERFIS.destinos[estado.destinoId];
+  if (!p || !d) return;
+  const botao = $('baixar');
+  botao.disabled = true;
+  status('status-conversao', 'Convertendo…');
   try {
-    state.printer = printer;
-    state.machine = await loadData(`machines/${printer.id}.json`);
-    const processRef = chooseProcess(state.project, state.machine.processes);
-    state.process = await loadData(`processes/${processRef.id}.json`);
-    renderSettings();
-    renderPrinterList();
-  } catch (error) {
-    console.error(error);
-    showError(error.message || String(error));
-  }
-}
-
-// ---------- step 3: original × target ----------
-
-const mergeColours = () => !state.printer.multi && state.project.filaments.length > 1;
-
-function renderSettings() {
-  const { printer, machine } = state;
-  const bed = printer.bed ? `${printer.bed[0]}×${printer.bed[1]} mm` : "";
-  $("selectedPrinter").innerHTML = `<span>Destino</span><strong>${escapeHtml(printer.name)}</strong><small>${escapeHtml(printer.brand)} · ${bed}${printer.height ? ` · altura ${printer.height} mm` : ""} · ${printer.multi ? "aceita várias cores" : "uma cor"} · perfis OrcaSlicer ${escapeHtml(machine.version)}</small><small>Comparado com o processo ${escapeHtml(state.process.name)}</small>`;
-  renderDifferences();
-  renderWarnings();
-  $("actions").hidden = false;
-}
-
-// Orca's labels rely on the group they sit in ("Externo" under bridge speed); the key's own suffix or
-// prefix names that group.
-const KEY_GROUPS = [
-  [(k) => k.endsWith("_speed"), "Velocidade"],
-  [(k) => k.endsWith("_acceleration"), "Aceleração"],
-  [(k) => k.endsWith("_jerk"), "Jerk"],
-  [(k) => k.startsWith("prime_tower_"), "Torre de purga"],
-  [(k) => k.startsWith("ironing_"), "Alisamento"],
-];
-
-function settingLabel(key) {
-  const label = state.labels[key] || key;
-  const group = KEY_GROUPS.find(([test]) => test(key));
-  return group ? `${group[1]} · ${label}` : label;
-}
-
-const shortValue = (value) => {
-  const text = String(formatValue(value));
-  return text.length > 80 ? `${text.slice(0, 80)}…` : text;
-};
-
-function renderDifferences() {
-  const { project, keys, labels, printer } = state;
-  const target = { machine: state.machine, process: state.process };
-  state.rows = describeDifferences(project, target, keys);
-  state.carry = new Set(state.rows.filter((r) => r.keep).map((r) => r.key));
-  if (!state.rows.length) {
-    $("authorChanges").innerHTML = '<p class="hint">O processo original é igual ao perfil da impressora escolhida. Não há o que escolher.</p>';
-  } else {
-    const head = `<div class="diff-row diff-head"><span>Configuração</span><span>Original</span><span>Perfil ${escapeHtml(printer.model)}</span></div>`;
-    $("authorChanges").innerHTML = head + state.rows.map((row) => {
-      const label = settingLabel(row.key);
-      const problem = {
-        "limit-machine": `Acima do máximo da impressora (${formatValue(row.value)})`,
-        "limit-flow": `Acima do fluxo máximo do filamento nesta altura de camada (${formatValue(row.value)})`,
-        layer: `Fora do limite do bico (${row.layers.min} a ${row.layers.max} mm)`,
-        unknown: "Não existe no OrcaSlicer, que ignora esta chave",
-      }[row.incompatible] || "";
-      const note = row.author ? "ajuste do autor" : "";
-      const name = `diff-${row.key}`;
-      const keep = state.carry.has(row.key);
-      const original = row.capped ? row.source : row.value;
-      const targetText = row.target === undefined ? "padrão do OrcaSlicer" : shortValue(row.target);
-      return `<div class="diff-row${row.incompatible ? " incompatible" : ""}">
-        <span class="change-name"><strong>${escapeHtml(label)}</strong><code>${escapeHtml(row.key)}</code>${note ? `<small>${escapeHtml(note)}</small>` : ""}${problem ? `<em class="diff-problem">${escapeHtml(problem)}</em>` : ""}</span>
-        <label class="diff-option"><input type="radio" name="${escapeHtml(name)}" data-key="${escapeHtml(row.key)}" value="original" ${keep ? "checked" : ""}${row.incompatible ? " disabled" : ""} /><span><small>Original</small><b title="${escapeHtml(formatValue(original))}">${escapeHtml(shortValue(original))}</b></span></label>
-        <label class="diff-option"><input type="radio" name="${escapeHtml(name)}" data-key="${escapeHtml(row.key)}" value="target" ${keep ? "" : "checked"} /><span><small>Seu perfil</small><b title="${escapeHtml(formatValue(row.target))}">${escapeHtml(targetText)}</b></span></label>
-      </div>`;
-    }).join("");
-    for (const radio of $("authorChanges").querySelectorAll("input[type=radio]")) {
-      radio.addEventListener("change", () => {
-        if (radio.value === "original") state.carry.add(radio.dataset.key);
-        else state.carry.delete(radio.dataset.key);
-        renderDiffCount();
-      });
-    }
-  }
-  renderDiffCount();
-  const notes = [];
-  if (project.authorChanges.printer.length) {
-    notes.push(`Ajustes na impressora de origem (${project.authorChanges.printer.map((k) => escapeHtml(labels[k] || k)).join(", ")}) não são levados.`);
-  }
-  $("authorNotes").innerHTML = notes.map((n) => `<p class="hint">${n}</p>`).join("");
-  $("authorSection").hidden = false;
-}
-
-function renderDiffCount() {
-  const total = state.rows.length;
-  const kept = state.rows.filter((r) => state.carry.has(r.key)).length;
-  const incompatible = state.rows.filter((r) => r.incompatible).length;
-  $("diffCount").textContent = total
-    ? `${total} ${total === 1 ? "diferença" : "diferenças"} · ${kept} com o valor do original · ${total - kept} com o valor do seu perfil${incompatible ? ` · ${incompatible} ${incompatible === 1 ? "incompatível" : "incompatíveis"}` : ""}`
-    : "";
-}
-
-function renderWarnings() {
-  const { project, printer } = state;
-  const warnings = [];
-  if (!/^(BambuStudio|OrcaSlicer)-/.test(project.application)) {
-    warnings.push(`Este 3MF foi salvo por "${escapeHtml(project.application || "programa desconhecido")}". O conversor foi feito para projetos do Bambu Studio e do OrcaSlicer.`);
-  }
-  if (mergeColours() && project.usedFilaments.length > 1) {
-    warnings.push(`A ${escapeHtml(printer.model)} não tem troca de filamento no OrcaSlicer. As ${project.usedFilaments.length} cores do projeto saem num filamento só e a pintura das peças é removida.`);
-  } else if (mergeColours()) {
-    warnings.push(`A ${escapeHtml(printer.model)} imprime uma cor. O projeto sai com um filamento só.`);
-  }
-  const outOfBed = checkFit(project, state.machine.config);
-  if (outOfBed.length && printer.bed) {
-    warnings.push(`Mesa ${outOfBed.join(", ")}: as peças passam da área de ${printer.bed[0]}×${printer.bed[1]} mm. Depois de abrir, reorganize ou divida as peças no fatiador.`);
-  }
-  $("warnings").innerHTML = warnings.map((w) => `<div class="warning">${w}</div>`).join("");
-}
-
-// ---------- convert ----------
-
-async function convert() {
-  showError("");
-  const button = $("convertButton");
-  const label = button.textContent;
-  button.disabled = true;
-  try {
-    const target = { printer: state.printer, machine: state.machine, process: state.process };
-    const plan = planConversion(state.project, target, { carry: state.carry, merge: mergeColours() }, state.keys);
-    const { blob } = await convertProject(state.project, target, plan, state.keys, (message) => {
-      button.textContent = message;
-    });
-    const base = state.file.name.replace(/\.3mf$/i, "");
-    const fileName = `${base}_${state.printer.name.replace(/[^A-Za-z0-9.]+/g, "_")}.3mf`;
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = fileName;
-    document.body.appendChild(link);
+    const r = await Conversor.converter(p, d, (msg) => status('status-conversao', msg + '…'));
+    const blob = new Blob(r.partes, { type: 'model/3mf' });
+    const link = el('a', { href: URL.createObjectURL(blob), download: r.nome });
+    document.body.append(link);
     link.click();
     link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 60000);
-  } catch (error) {
-    console.error(error);
-    showError(`Falha na conversão: ${error.message || error}`);
-  } finally {
-    button.disabled = false;
-    button.textContent = label;
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    status('status-conversao', 'Baixado: ' + r.nome + ' (' + tamanho(blob.size) + ').', 'ok');
+  } catch (e) {
+    status('status-conversao', 'Não foi possível converter: ' + (e.message || e), 'erro');
   }
+  botao.disabled = false;
 }
 
-function resetFile() {
-  $("fileInput").value = "";
-  $("fileInput").click();
+/* ---------- autor x destino, lado a lado ---------- */
+
+// O que vai na coluna do destino para um ajuste do autor. c: item de Conversor.previa().conferencia.
+function celulaDoDestino(c) {
+  if (!c) return { classe: 'vazio', valor: '—', nota: '' };
+  if (c.estado === 'ausente') {
+    return { classe: 'falta', valor: 'não disponível', nota: 'fica o padrão da impressora' };
+  }
+  const valor = valorNaTela(c.chave, c.valor);
+  if (c.estado === 'invalido') {
+    return { classe: 'falta', valor: valor || 'padrão', nota: 'opção do autor indisponível: fica o padrão' };
+  }
+  if (!Conversor.mesmoAjuste(c.chave, c.valor, c.autor)) {
+    return { classe: 'adaptado', valor, nota: c.estado === 'padrao' ? 'adaptado: ficou no padrão dela' : 'adaptado à impressora' };
+  }
+  return { classe: 'ok', valor, nota: c.estado === 'padrao' ? '✓ levado (já é o padrão dela)' : '✓ levado' };
 }
 
-// ---------- wiring ----------
+// Secoes na ordem das abas do fatiador, cada uma com grupos de linhas { chave, autor, destino }.
+function secoesDaComparacao(p, d, previa) {
+  const c = p.cfg;
+  const conferidos = new Map(previa ? previa.conferencia.map((x) => [x.chave, x]) : []);
+  const linhas = new Map();
+  for (const a of Conversor.ajustesDoAutor(c)) {
+    linhas.set(a.chave, {
+      chave: a.chave,
+      autor: valorNaTela(a.chave, a.valor),
+      destino: celulaDoDestino(previa ? conferidos.get(a.chave) : null),
+    });
+  }
 
-function bindEvents() {
-  const drop = $("dropZone");
-  drop.addEventListener("click", () => $("fileInput").click());
-  drop.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      $("fileInput").click();
+  const secoes = [];
+  for (const aba of TELA.abas) {
+    const grupos = [];
+    for (const grupo of aba.grupos) {
+      const dele = grupo.opcoes.filter((k) => linhas.has(k)).map((k) => linhas.get(k));
+      dele.forEach((l) => linhas.delete(l.chave));
+      if (dele.length) grupos.push({ titulo: grupo.titulo, linhas: dele });
     }
-  });
-  drop.addEventListener("dragover", (event) => {
-    event.preventDefault();
-    drop.classList.add("over");
-  });
-  drop.addEventListener("dragleave", () => drop.classList.remove("over"));
-  drop.addEventListener("drop", (event) => {
-    event.preventDefault();
-    drop.classList.remove("over");
-    const file = event.dataTransfer.files[0];
-    if (file) openFile(file);
-  });
-  $("fileInput").addEventListener("change", (event) => {
-    const file = event.target.files[0];
-    if (file) openFile(file);
-  });
-  $("printerSearch").addEventListener("input", renderPrinterList);
-  $("printerList").addEventListener("click", (event) => {
-    const item = event.target.closest(".printer-item");
-    if (item) selectPrinter(item.dataset.id);
-  });
-  $("convertButton").addEventListener("click", convert);
-  $("resetButton").addEventListener("click", resetFile);
-}
-
-async function init() {
-  bindEvents();
-  try {
-    const [printers, keys, labels, meta] = await Promise.all([
-      loadData("printers.json"),
-      loadData("keys.json"),
-      loadData("labels.json"),
-      loadData("meta.json"),
-    ]);
-    state.printers = printers;
-    state.keys = keys;
-    state.labels = labels;
-    $("buildInfo").textContent = `Versão: ${APP_VERSION} · perfis do OrcaSlicer ${meta.orcaVersion} (${meta.printers} impressoras, gerados em ${meta.generatedAt})`;
-  } catch (error) {
-    console.error(error);
-    showError(`Não foi possível carregar os perfis de impressora: ${error.message || error}`);
+    if (grupos.length) secoes.push({ titulo: aba.titulo, grupos });
   }
+  const resto = [...linhas.values()];
+  const conhecidos = resto.filter((l) => TELA.opcoes[l.chave]);
+  const soNoBambu = resto.filter((l) => !TELA.opcoes[l.chave]);
+  if (conhecidos.length) secoes.push({ titulo: 'Sem aba própria', grupos: [{ titulo: '', linhas: conhecidos }] });
+  if (soNoBambu.length) secoes.push({ titulo: 'Só no Bambu Studio', grupos: [{ titulo: '', linhas: soNoBambu }] });
+
+  // Ajustes gravados no proprio objeto: ficam como estao, salvo valor que o destino nao conhece.
+  const mapa = previa && !previa.plano.identidade ? previa.plano.mapa : null;
+  const porObjeto = [];
+  const bloco = (titulo, ajustes) => {
+    if (!ajustes.length) return;
+    porObjeto.push({
+      titulo,
+      linhas: ajustes.map((a) => {
+        const filamento = mapa && /_filament$/.test(a.chave) && +a.valor > 0;
+        const ok = Conversor.aceito(a.chave, a.valor, d);
+        const destino = !previa ? { classe: 'vazio', valor: '—', nota: '' }
+          : ok ? { classe: 'ok', valor: valorNaTela(a.chave, filamento ? String(mapa[+a.valor] || 1) : a.valor), nota: '✓ mantido no objeto' }
+          : { classe: 'falta', valor: 'padrão', nota: 'opção do autor indisponível: fica o padrão' };
+        return { chave: a.chave, autor: valorNaTela(a.chave, a.valor), destino };
+      }),
+    });
+  };
+  for (const o of Object.values(p.objetos)) {
+    bloco(o.nome || 'Objeto', o.ajustes);
+    for (const parte of o.partes) bloco((o.nome || 'Objeto') + ' › ' + (parte.nome || 'peça'), parte.ajustes);
+  }
+  if (porObjeto.length) secoes.push({ titulo: 'Por objeto', grupos: porObjeto, nota: 'No fatiador estes ficam na lista de objetos, não nas abas do processo.' });
+  return secoes;
 }
 
-init();
+// contexto: onde o ajuste fica no fatiador; quando vem, aparece no lugar do nome em ingles.
+function linhaDaComparacao(l, nomeAutor, nomeDestino, contexto) {
+  const o = TELA.opcoes[l.chave] || {};
+  const embaixo = contexto || (o.rotulo_en && o.rotulo_en !== o.rotulo ? o.rotulo_en : null);
+  return el('div', { class: 'comp-linha ' + l.destino.classe, title: l.chave },
+    el('div', { class: 'c-nome' },
+      el('span', { class: 'rotulo' }, o.rotulo || l.chave),
+      embaixo ? el('small', null, embaixo) : null),
+    el('div', { class: 'c-autor', 'data-col': nomeAutor }, el('span', { class: 'campo' }, l.autor)),
+    el('div', { class: 'c-destino', 'data-col': nomeDestino },
+      el('span', { class: 'campo' }, l.destino.valor),
+      l.destino.nota ? el('small', null, l.destino.nota) : null));
+}
+
+function mostrarComparacao(previa) {
+  const p = estado.projeto, d = PERFIS.destinos[estado.destinoId];
+  const caixa = $('comparacao');
+  caixa.replaceChildren();
+  if (!p) return;
+  $('titulo-comparacao').textContent = d ? 'Ajustes do autor na ' + d.nome : 'Ajustes do autor';
+
+  const secoes = secoesDaComparacao(p, d, previa);
+  const todas = secoes.flatMap((s) => s.grupos.flatMap((g) => g.linhas));
+  if (!todas.length) {
+    caixa.append(el('p', { class: 'legenda' }, 'Nada a comparar: o autor usou o perfil "' + (p.cfg.print_settings_id || '') +
+      '" sem alterações' + (d ? ', e o projeto sai com o perfil padrão da ' + d.nome + '.' : '.')));
+    return;
+  }
+
+  const nomeAutor = p.cfg.printer_model || 'Autor';
+  const nomeDestino = d ? d.nome : 'Destino';
+  const cabecalho = () => el('div', { class: 'comp-cab' }, el('span', null, 'Ajuste'), el('span', null, nomeAutor), el('span', null, nomeDestino));
+  const ajustes = (n) => n + (n === 1 ? ' ajuste' : ' ajustes');
+
+  if (!d) {
+    caixa.append(el('p', { class: 'legenda' }, 'O autor mudou ' + ajustes(todas.length) + ' em relação ao padrão da ' + nomeAutor +
+      '. Escolha a impressora ao lado para ver o que vai para ela.'));
+  } else {
+    const conta = (classe) => todas.filter((l) => l.destino.classe === classe).length;
+    const faltas = conta('falta'), adaptados = conta('adaptado');
+    caixa.append(el('div', { class: 'placar' },
+      el('span', { class: 'ponto ok' }, conta('ok') + (conta('ok') === 1 ? ' levado' : ' levados')),
+      adaptados ? el('span', { class: 'ponto adaptado' }, adaptados + (adaptados === 1 ? ' adaptado' : ' adaptados')) : null,
+      el('span', { class: 'ponto ' + (faltas ? 'falta' : 'ok') }, faltas ? faltas + (faltas === 1 ? ' não disponível na ' : ' não disponíveis na ') + d.nome : 'nenhum ficou para trás')));
+
+    // Primeiro o que nao foi como o autor deixou; o resto fica na lista completa.
+    const atencao = el('div', { class: 'comp' });
+    for (const s of secoes) {
+      for (const g of s.grupos) {
+        for (const l of g.linhas) {
+          if (l.destino.classe !== 'ok') atencao.append(linhaDaComparacao(l, nomeAutor, nomeDestino, s.titulo + (g.titulo ? ' › ' + g.titulo : '')));
+        }
+      }
+    }
+    if (atencao.children.length) {
+      atencao.prepend(cabecalho());
+      caixa.append(el('h3', null, 'Para conferir'),
+        el('p', { class: 'legenda' }, 'Estes não vão exatamente como o autor deixou. Os outros vão iguais.'), atencao);
+    } else {
+      caixa.append(el('p', { class: 'tudo-certo' }, 'Todos os ' + ajustes(todas.length) + ' do autor vão para a ' + d.nome + ' como ele deixou. Nada para conferir.'));
+    }
+  }
+
+  // Lista completa, recolhida; filtro por aba do fatiador, "Tudo" mostra todas em sequencia.
+  const todos = el('details', { class: 'todos' });
+  todos.open = estado.todosAbertos;
+  todos.addEventListener('toggle', () => { estado.todosAbertos = todos.open; });
+  todos.append(el('summary', null, 'Ver todos os ' + ajustes(todas.length) + ' do autor'));
+  const barra = el('div', { class: 'filtros', role: 'tablist' });
+  const corpo = el('div', { class: 'comp' }, cabecalho());
+  const blocos = secoes.map((s) => {
+    const bloco = el('section', { class: 'comp-secao' }, el('h4', null, s.titulo), s.nota ? el('p', { class: 'legenda' }, s.nota) : null);
+    for (const g of s.grupos) {
+      if (g.titulo) bloco.append(el('h5', null, g.titulo));
+      for (const l of g.linhas) bloco.append(linhaDaComparacao(l, nomeAutor, nomeDestino));
+    }
+    corpo.append(bloco);
+    return bloco;
+  });
+  const filtrar = (titulo) => {
+    estado.filtro = titulo;
+    [...barra.children].forEach((b) => b.setAttribute('aria-selected', b.dataset.secao === (titulo || '') ? 'true' : 'false'));
+    blocos.forEach((b, i) => { b.hidden = !!titulo && secoes[i].titulo !== titulo; });
+  };
+  const botao = (titulo, n, secao) => {
+    const b = el('button', { type: 'button', class: 'aba', role: 'tab', 'data-secao': secao || '', aoClicar: () => filtrar(secao) },
+      titulo, el('span', { class: 'conta' }, String(n)));
+    barra.append(b);
+  };
+  botao('Tudo', todas.length, null);
+  for (const s of secoes) botao(s.titulo, s.grupos.reduce((n, g) => n + g.linhas.length, 0), s.titulo);
+  filtrar(secoes.some((s) => s.titulo === estado.filtro) ? estado.filtro : null);
+
+  todos.append(barra, corpo);
+  caixa.append(todos);
+}
+
+/* ---------- ligacoes ---------- */
+
+$('arquivo').addEventListener('change', (ev) => carregar(ev.target.files[0]));
+$('baixar').addEventListener('click', baixar);
+
+// O arquivo pode ser solto em qualquer lugar da pagina, depois da senha.
+let arrastando = 0;
+const bloqueado = () => document.body.classList.contains('bloqueado');
+const marcar = (ligado) => document.body.classList.toggle('arrastando', ligado && !bloqueado());
+window.addEventListener('dragenter', (ev) => { ev.preventDefault(); arrastando++; marcar(true); });
+window.addEventListener('dragover', (ev) => ev.preventDefault());
+window.addEventListener('dragleave', () => { arrastando = Math.max(0, arrastando - 1); if (!arrastando) marcar(false); });
+window.addEventListener('drop', (ev) => {
+  ev.preventDefault();
+  arrastando = 0;
+  marcar(false);
+  if (!bloqueado()) carregar(ev.dataTransfer.files[0]);
+});
+})();

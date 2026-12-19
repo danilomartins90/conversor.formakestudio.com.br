@@ -1,145 +1,100 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Conversor de projetos 3MF do Bambu Studio para outras impressoras, mantendo os ajustes do autor." />
-  <title>Conversor 3MF</title>
-  <link rel="stylesheet" href="style.css?version=1.0.1" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#061B3A">
+<title>Conversor 3MF | Formake Studio</title>
+<!-- Versão 1.0. Ao publicar mudanças, troque "?v=1.0" em todas as referências abaixo para o navegador baixar de novo. -->
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="style.css?v=1.0">
 </head>
-<body>
+<body class="bloqueado">
+<div class="page-shell">
+  <div class="glow glow-blue" aria-hidden="true"></div>
+  <div class="glow glow-orange" aria-hidden="true"></div>
 
-  <div id="loginGate" class="login-gate">
-    <div class="login-card">
-      <img src="logo-formake.webp?version=1.0.1" alt="Formake Studio" class="login-logo" />
-      <span class="eyebrow">ACESSO RESTRITO</span>
-      <h1>Conversor 3MF</h1>
-      <p>Informe a senha para acessar o conversor.</p>
+  <header class="topbar container">
+    <a class="brand" href="https://formakestudio.com.br" aria-label="Formake Studio">
+      <img src="assets/logo-formake.webp?v=1.0" alt="Logo Formake Studio" width="700" height="467">
+    </a>
+    <span class="topbar-titulo">Conversor <span>3MF</span></span>
+    <div class="status-pill">
+      <span class="status-dot"></span>
+      Roda no seu navegador
+    </div>
+  </header>
 
-      <form id="loginForm" class="login-form">
-        <label class="field">
-          <span>Senha</span>
-          <div class="password-wrap">
-            <input
-              id="loginPassword"
-              type="password"
-              autocomplete="current-password"
-              placeholder="Digite sua senha"
-              required
-            />
-            <button id="togglePassword" type="button" class="password-toggle" aria-label="Mostrar senha">
-              Mostrar
-            </button>
-          </div>
-        </label>
+  <input type="file" id="arquivo" accept=".3mf">
 
-        <div id="loginError" class="login-error" hidden>Senha incorreta.</div>
+  <main class="container">
 
-        <button type="submit" class="primary login-button">Entrar</button>
+    <!-- senha -->
+    <section class="login" id="login">
+      <form class="cartao" id="form-login">
+        <p class="eyebrow">Acesso restrito</p>
+        <h2>Conversor <span>3MF</span></h2>
+        <label for="senha">Senha</label>
+        <input type="password" id="senha" autocomplete="current-password" required>
+        <button type="submit" class="primario">Entrar</button>
+        <p class="status" id="status-login" role="status"></p>
       </form>
-    </div>
-  </div>
+    </section>
 
-  <main id="appContent" class="container app-locked" aria-hidden="true">
-    <header class="hero hero-with-actions">
-      <div>
-        <span class="eyebrow">IMPRESSÃO 3D</span>
-        <h1>Conversor 3MF</h1>
-        <p>Leve um projeto do MakerWorld (Bambu Studio) para a sua impressora, mantendo os ajustes que o autor fez no perfil.</p>
+    <!-- antes de abrir um arquivo -->
+    <section class="inicio" id="inicio" hidden>
+      <p class="eyebrow">Formake Studio</p>
+      <h1>Conversor <span>3MF</span></h1>
+      <p class="lead">Leva um projeto do Bambu Studio ou do MakerWorld para a sua impressora, mantendo os ajustes do autor. O arquivo não sai do seu computador.</p>
+      <label class="soltar" for="arquivo">
+        <strong>Escolha o arquivo .3mf</strong>
+        <span>ou arraste para qualquer lugar da página</span>
+      </label>
+      <p class="status" id="status-inicio" role="status"></p>
+    </section>
+
+    <!-- com um arquivo aberto -->
+    <div class="trabalho" id="trabalho" hidden>
+
+      <section class="cartao faixa">
+        <div class="faixa-modelo" id="resumo"></div>
+        <div class="faixa-arquivo">
+          <strong class="nome-arquivo" id="nome-arquivo"></strong>
+          <small id="tamanho-arquivo"></small>
+          <label class="secundario" for="arquivo">Trocar arquivo</label>
+          <p class="status" id="status-troca" role="status"></p>
+        </div>
+      </section>
+
+      <div class="colunas">
+        <aside class="cartao lateral">
+          <h2>Converter para</h2>
+          <div id="destinos"></div>
+          <div id="conversao" hidden>
+            <div id="bloqueios"></div>
+            <button type="button" class="primario" id="baixar">Converter e baixar</button>
+            <p class="status" id="status-conversao" role="status"></p>
+            <div id="previa"></div>
+          </div>
+        </aside>
+
+        <section class="cartao principal">
+          <h2 id="titulo-comparacao">Ajustes do autor</h2>
+          <div id="comparacao"></div>
+        </section>
       </div>
-      <button id="lockButton" type="button" class="lock-button">Bloquear</button>
-    </header>
 
-    <div class="card">
-      <section>
-        <div class="section-title">
-          <span class="step">1</span>
-          <div>
-            <h2>Arquivo do projeto</h2>
-            <p>O arquivo é lido no seu navegador e não é enviado para nenhum servidor.</p>
-          </div>
-        </div>
-
-        <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="Escolher arquivo 3MF">
-          <strong>Solte o arquivo .3mf aqui</strong>
-          <span>ou clique para escolher</span>
-        </div>
-        <input id="fileInput" type="file" accept=".3mf" hidden />
-        <div id="loadStatus" class="status" hidden></div>
-
-        <div id="sourceInfo" hidden>
-          <div class="source-grid">
-            <div class="info-box">
-              <span>Impressora de origem</span>
-              <strong id="sourcePrinter">-</strong>
-              <small id="sourceDetails"></small>
-            </div>
-            <div class="info-box">
-              <span>Processo do autor</span>
-              <strong id="sourceProcess">-</strong>
-              <small id="sourceAuthor"></small>
-            </div>
-            <div class="info-box">
-              <span id="filamentsTitle">Filamentos do projeto</span>
-              <div id="sourceFilaments" class="filament-list compact"></div>
-            </div>
-          </div>
-          <div class="info-box plates-box">
-            <span id="platesTitle">Mesas</span>
-            <div id="plates" class="plates"></div>
-          </div>
-        </div>
-      </section>
-
-      <section id="targetSection" hidden>
-        <div class="section-title">
-          <span class="step">2</span>
-          <div>
-            <h2>Impressora de destino</h2>
-            <p id="targetIntro">Perfis de impressora do OrcaSlicer. Impressoras com mais de um bico ainda não são suportadas.</p>
-          </div>
-        </div>
-
-        <div class="grid single">
-          <label class="field">
-            <span>Buscar por nome</span>
-            <input id="printerSearch" type="search" placeholder="Ex.: AD5X, Kobra 3, K1C" autocomplete="off" />
-          </label>
-        </div>
-
-        <div id="printerList" class="printer-list" role="listbox" aria-label="Impressoras"></div>
-        <p id="printerCount" class="hint"></p>
-      </section>
-
-      <section id="authorSection" hidden>
-        <div class="section-title">
-          <span class="step">3</span>
-          <div>
-            <h2>Original × sua impressora</h2>
-            <p>Só aparecem as configurações em que o original é diferente do perfil da impressora escolhida. Os ajustes que o autor fez e a altura de camada vêm com o valor do original. O resto é afinação da impressora de origem (velocidades, acelerações etc.) e vem com o valor do seu perfil. As destacadas não são compatíveis com a sua impressora e ficam travadas no valor do seu perfil.</p>
-          </div>
-        </div>
-
-        <div id="selectedPrinter" class="selected-printer"></div>
-
-        <p id="diffCount" class="hint"></p>
-        <div id="authorChanges" class="diff-table"></div>
-        <div id="authorNotes"></div>
-      </section>
-
-      <div id="warnings"></div>
-      <div id="formError" class="error" role="alert" hidden></div>
-
-      <div class="actions" id="actions" hidden>
-        <button id="convertButton" type="button" class="primary">Converter e baixar</button>
-        <button id="resetButton" type="button" class="secondary">Trocar arquivo</button>
-      </div>
     </div>
-
-    <p class="build-date" id="buildInfo">Versão: 1.0.1</p>
   </main>
-
-  <script src="js/auth.js?version=1.0.1"></script>
-  <script type="module" src="js/app.js?version=1.0.1"></script>
+</div>
+<script src="js/acesso.js?v=1.0"></script>
+<script src="js/perfis.js?v=1.0"></script>
+<script src="js/zip.js?v=1.0"></script>
+<script src="js/conversor.js?v=1.0"></script>
+<script src="js/app.js?v=1.0"></script>
 </body>
 </html>
