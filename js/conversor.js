@@ -473,14 +473,15 @@ function planejar(projeto, destino) {
   const mapa = {};
   usados.forEach((f, i) => { mapa[f] = i + 1; });
 
-  // Sem trocador, cada cor ocupa um bico: a paleta tem sempre o tamanho da impressora.
+  // Sem trocador, cada cor ocupa um bico: a paleta tem pelo menos o tamanho da impressora.
+  // Com mais cores que bicos, todas vao para o arquivo e a distribuicao fica no fatiador.
   let n = usados.length;
   if (!trocador) {
     if (n > bicos) {
-      erros.push('A ' + destino.nome + ' imprime ' + bicos + (bicos === 1 ? ' cor' : ' cores') +
-        ' e este projeto usa ' + n + '.');
+      avisos.push('A ' + destino.nome + ' tem ' + bicos + ' bicos e este projeto usa ' + n +
+        ' cores. O arquivo leva todas; ajuste as cores no fatiador.');
     }
-    n = bicos;
+    n = Math.max(n, bicos);
   }
   if (destino.slots) {
     const cheias = projeto.mesas.filter((m) => m.filamentos.length > destino.slots).map((m) => m.id);

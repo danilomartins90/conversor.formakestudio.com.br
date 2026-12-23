@@ -96,7 +96,8 @@ async function carregar(arquivo) {
   mostrarDestinos();
 }
 
-// Modelo, autor, impressora e perfil de origem, e as cores. O detalhe de cada filamento fica na dica.
+// Modelo, autor, impressora e perfil de origem, as cores e as cores de cada mesa.
+// O detalhe de cada filamento fica na dica.
 function mostrarResumo() {
   const p = estado.projeto, c = p.cfg;
   const autor = semEntidades(p.metadados.Designer);
@@ -113,7 +114,13 @@ function mostrarResumo() {
     el('p', { class: 'titulo-modelo' }, semEntidades(p.metadados.Title) || p.nome),
     el('p', { class: 'autor-modelo' }, [autor ? 'por ' + autor : '', c.printer_settings_id || c.printer_model, c.print_settings_id].filter(tem).join(' · ')),
     el('div', { class: 'linha-cores' }, cores,
-      el('small', null, contagem(usadas) + (usadas < total ? (usadas === 1 ? ' usada de ' : ' usadas de ') + total : ''))));
+      el('small', null, contagem(usadas) + (usadas < total ? (usadas === 1 ? ' usada de ' : ' usadas de ') + total : ''))),
+    el('div', { class: 'mesas' }, ...p.mesas.map((m) => {
+      const cores = el('span', { class: 'cores' });
+      m.filamentos.forEach((f) => cores.append(cor((c.filament_colour || [])[f - 1], 'Filamento ' + f)));
+      const nome = 'Mesa ' + m.id + (tem(m.nome) ? ' · ' + semEntidades(m.nome) : '');
+      return el('div', { class: 'mesa' }, el('b', { title: nome }, nome), cores, el('small', null, contagem(m.filamentos.length)));
+    })));
 }
 
 /* ---------- impressora, previa e download ---------- */
@@ -365,9 +372,10 @@ function mostrarComparacao(previa) {
 $('arquivo').addEventListener('change', (ev) => carregar(ev.target.files[0]));
 $('baixar').addEventListener('click', baixar);
 
-// O arquivo pode ser solto em qualquer lugar da pagina.
+// O arquivo pode ser solto em qualquer lugar da pagina, depois da senha.
 let arrastando = 0;
-const marcar = (ligado) => document.body.classList.toggle('arrastando', ligado);
+const bloqueado = () => document.body.classList.contains('login-aberto');
+const marcar = (ligado) => document.body.classList.toggle('arrastando', ligado && !bloqueado());
 window.addEventListener('dragenter', (ev) => { ev.preventDefault(); arrastando++; marcar(true); });
 window.addEventListener('dragover', (ev) => ev.preventDefault());
 window.addEventListener('dragleave', () => { arrastando = Math.max(0, arrastando - 1); if (!arrastando) marcar(false); });
@@ -375,6 +383,6 @@ window.addEventListener('drop', (ev) => {
   ev.preventDefault();
   arrastando = 0;
   marcar(false);
-  carregar(ev.dataTransfer.files[0]);
+  if (!bloqueado()) carregar(ev.dataTransfer.files[0]);
 });
 })();

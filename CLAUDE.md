@@ -18,7 +18,7 @@ O conversor é uma página web que roda inteira no navegador: lê o 3MF da Bambu
 
 ## 2. Estado atual
 
-- Versão 2.0.0. Converte de ponta a ponta e passa nas validações automáticas (seção 10).
+- Versão 2.1.0. Converte de ponta a ponta e passa nas validações automáticas (seção 10).
 - Os perfis de destino vêm dos fatiadores oficiais das instalações do Windows do Danilo (seção 7).
 - Houve um app de desktop (Electron, AppImage e `.exe`) entre 2026-12-19 e 2026-12-23. Foi apagado a pedido do Danilo; o projeto voltou a ser só a página. O app continua no histórico do git (commit `2ba5f2b`).
 - Falta o Danilo confirmar, na tela dos fatiadores, que as alterações do autor aparecem destacadas em laranja (seção 11, item 1).
@@ -34,7 +34,7 @@ As regras gerais dele estão em `~/.claude/CLAUDE.md` e são carregadas sozinhas
 - **Ao abrir o convertido, o fatiador tem que destacar em laranja o que o autor mudou.** Para isso o nome do perfil de processo tem que ser o de um perfil de sistema daquele fatiador.
 - **Uma impressora de destino por vez**, e **o projeto inteiro num arquivo** (todas as mesas juntas).
 - **Tela**: layout de tela inteira, comparação lado a lado, colunas e valores centralizados, observação ("✓ levado", "adaptado") à direita da caixa do valor, visual do site formakestudio.com.br.
-- **Sem senha e sem rodapé de atribuição** (pedidos dele em 2026-12-18).
+- **Tela de senha igual à da calculadora** (calculadora.formakestudio.com.br), pedida em 2026-12-23 "só para evitar bots". Sem rodapé de atribuição (pedido de 2026-12-18).
 
 ## 4. Arquivos
 
@@ -47,6 +47,7 @@ js/
   perfis.js           GERADO por tools/gerar_perfis.py. Não editar à mão.
   zip.js              leitura e escrita de ZIP (o 3MF é um zip)
   conversor.js        leitura e conversão (sem DOM, roda também no Node)
+  acesso.js           tela de senha (só o SHA-256 da senha; como trocar está no próprio arquivo)
   app.js              a tela
 tools/
   gerar_perfis.py     gera js/perfis.js (seção 7)
@@ -63,7 +64,7 @@ Atenção: com `.nojekyll`, tudo que está no repositório fica acessível pelo 
 
 ### Versão e cache
 
-Todas as referências locais do `index.html` (CSS das fontes, CSS, logo e os 4 scripts) levam `?v=2.0.0`, e o rodapé mostra `v2.0.0` (para conferir qual versão está no ar). A cada publicação com mudança, subir a versão em todas as referências e no rodapé de uma vez. Arquivo novo referenciado no `index.html` também leva o `?v=`. O GitHub Pages serve o `index.html` com cache curto, então isso basta.
+Todas as referências locais do `index.html` (CSS das fontes, CSS, os dois logos e os 5 scripts) levam `?v=2.1.0`, e o rodapé mostra `v2.1.0` (para conferir qual versão está no ar). A cada publicação com mudança, subir a versão em todas as referências e no rodapé de uma vez. Arquivo novo referenciado no `index.html` também leva o `?v=`. O GitHub Pages serve o `index.html` com cache curto, então isso basta.
 
 ## 5. Como um 3MF da Bambu é por dentro
 
@@ -99,7 +100,8 @@ Só são reescritos o perfil (`project_settings.config`), as posições (`3dmode
 
 - Os filamentos usados são renumerados em sequência (usados 1 e 3 viram 1 e 2); os não usados saem.
 - Impressora com trocador (`single_extruder_multi_material = 1`: Kobra X e AD5X): a paleta tem o número de cores usadas.
-- Impressora sem trocador (Creator 5, 4 bicos): a paleta tem sempre 4 entradas, completada com cinza `#898989`. Com mais de 4 cores, a conversão é **bloqueada** com mensagem (decisão do Danilo).
+- Impressora sem trocador (Creator 5, 4 bicos): com até 4 cores, a paleta tem 4 entradas, completada com cinza `#898989`. Com mais cores que bicos, **todas vão para o arquivo** (a paleta tem o número de cores usadas) e a página só avisa. Decisão do Danilo em 2026-12-23: o objetivo do conversor é levar os ajustes do autor, e as cores ele resolve no fatiador. Antes a conversão era bloqueada.
+  - Conferido em 2026-12-23 com o ARA (9 cores, 4 mesas): o Flash Studio 1.7.9 fatia as 4 mesas pela linha de comando. O G-code sai com as ferramentas na numeração global (T0 a T8, inclusive T5 e T7 numa mesa de 4 cores), então é preciso remapear as cores no fatiador antes de imprimir. O conversor não grava `filament_map`; não deu para conferir se o Flash Studio 1.7.24 precisa dele.
 - Avisos: mesa de destino menor que a de origem; material que não é PLA; mesa com mais cores que os slots da impressora (AD5X: 4).
 
 ### 6.3 Perfil de impressão (`ajustesDoAutor` e `montarConfig`)
@@ -229,9 +231,10 @@ Acrescentar uma entrada em `DESTINOS` com o `fatiador` e os nomes (campo `name` 
 
 ## 8. A tela (`index.html`, `style.css`, `js/app.js`)
 
+- **Senha** (`js/acesso.js`): a página abre numa tela de senha com o mesmo visual e comportamento da calculadora (cartão claro com o logo, "ACESSO RESTRITO", botão "Mostrar/Ocultar", erro "Senha incorreta."). O arquivo guarda só o SHA-256 de `formake-conversor:` + senha; a senha atual é a mesma da calculadora. A liberação fica no `sessionStorage` até fechar a aba, e o botão "Bloquear" no topo volta para a tela de senha. Enquanto bloqueado, o conteúdo fica invisível e soltar arquivo não faz nada. É barreira leve: quem lê o JavaScript pula a tela, e uma senha fraca sai do hash por dicionário. O `crypto.subtle` só existe em https, localhost e `file://`; em http aparece uma mensagem pedindo https.
 - **Início**: título e uma área grande para escolher o arquivo; dá para soltar o 3MF em qualquer lugar da página.
 - **Com arquivo aberto**:
-  - Faixa no topo: título do modelo, autor, impressora e perfil de origem, e as cores (detalhe de cada filamento na dica). À direita, nome, tamanho, mesas e "Trocar arquivo".
+  - Faixa no topo: título do modelo, autor, impressora e perfil de origem, as cores (detalhe de cada filamento na dica) e uma caixa por mesa com as cores que ela usa (pedido de 2026-12-23). À direita, nome, tamanho, mesas e "Trocar arquivo".
   - Lateral fixa "Converter para": as três impressoras (clicar troca direto), "Converter e baixar", a paleta do convertido, os avisos e uma nota com fatiador, perfil e filamento de destino.
   - Área principal: placar ("39 levados · 1 adaptado · nenhum ficou para trás"), "Para conferir" (só os ajustes que não vão exatamente como o autor deixou, com aba e grupo) e a lista completa recolhida em "Ver todos os N ajustes do autor": tabela `Ajuste | impressora do autor | impressora de destino`, agrupada pelas abas do fatiador, com filtro por aba e as seções "Sem aba própria", "Só no Bambu Studio" e "Por objeto".
 - Antes de escolher a impressora, só o número de ajustes do autor e a lista completa recolhida.
@@ -276,12 +279,10 @@ node tools/testes/navegador.js "$PWD" $T "$EX"               # página real no C
 ```
 
 - `validar_convertidos.py`: validador independente em Python (não usa o código JS). Confere zip íntegro, mesmas entradas, só os arquivos esperados mudaram, malhas idênticas, cores e matriz de purga, posição de cada objeto pela fórmula, extrusoras renumeradas e ajustes do autor com o mesmo valor.
-- `navegador.js`: abre o `index.html`, carrega arquivos, escolhe e troca de impressora, baixa, testa arquivo inválido, mede a geometria e tira screenshots. Precisa do `google-chrome`.
+- `navegador.js`: abre o `index.html`, testa a senha (errada, certa e liberação depois de recarregar), carrega arquivos, escolhe e troca de impressora, baixa, testa arquivo inválido, mede a geometria e tira screenshots. Precisa do `google-chrome`. Se uma rodada anterior deixar um Chrome headless aberto na mesma porta, a seguinte se conecta a ele e o teste de senha falha: encerrar o processo antes.
 - `comparar_gcode.py <a.gcode> <b.gcode>`: compara estatísticas, configuração e movimentos de dois G-codes.
 
-**Problema conhecido**: a pasta `Outros/` ganhou originais com mais de 4 cores, e o `reconverter.js` para com erro na conversão bloqueada para a Creator 5 (o script não trata o bloqueio). O que foi convertido até ali é validado normalmente.
-
-Última rodada (2026-12-23): o validador passou em todos os arquivos gerados antes da parada do `reconverter.js`; o `navegador.js` não registrou problema, sem rolagem horizontal em nenhuma largura, com o rodapé `v2.0.0`.
+Última rodada (2026-12-23, versão 2.1.0, já sem a trava da Creator 5): 27 arquivos (9 originais × 3 impressoras); o validador passou em todos, a pintura fez ida e volta sem diferença, e o `navegador.js` passou (inclusive a senha) sem rolagem horizontal. O `conferir_caixas.py` mostra peças passando da borda num dos modelos grandes, o que é esperado (não há rearranjo; a página avisa).
 
 ### Fatiar de verdade, pela linha de comando
 
@@ -315,6 +316,5 @@ O que os testes não cobrem: o destaque na tela do fatiador e o Flash Studio 1.7
 3. Torre de purga que desvia das peças (hoje pode cair sobre uma peça numa mesa menor).
 4. Levar os ajustes de nome antigo com o nome novo (`*_filament_id`, `only_one_wall_top`). Hoje a decisão é não levar.
 5. Mais impressoras, se ele tiver alguma em vista.
-6. `reconverter.js` tratar o bloqueio da Creator 5 com mais de 4 cores.
 
-**Decisões já tomadas (não reabrir sem ele pedir):** multiplicador de purga 1 nas Flashforge e 0.7 na Kobra X; filamento da AD5X `Generic PLA @System`; Creator 5 com mais de 4 cores bloqueia; ajustes padrão da Bambu e de nome antigo não são levados; sem rótulos em português para "Só no Bambu Studio"; hospedagem no GitHub Pages com `?v=` nos assets.
+**Decisões já tomadas (não reabrir sem ele pedir):** multiplicador de purga 1 nas Flashforge e 0.7 na Kobra X; filamento da AD5X `Generic PLA @System`; Creator 5 com mais de 4 cores converte e só avisa; ajustes padrão da Bambu e de nome antigo não são levados; sem rótulos em português para "Só no Bambu Studio"; hospedagem no GitHub Pages com `?v=` nos assets.

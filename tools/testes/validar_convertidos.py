@@ -113,7 +113,7 @@ for arq in sorted(os.listdir(pasta)):
     chk(set(mud) <= esperadas, "so mudaram: %s" % ", ".join(m.split("/")[-1] for m in mud))
     chk(all(ic[k].CRC == io[k].CRC for k in ic if k.startswith("3D/Objects/")) or not ident, "malhas e pintura identicas ao original" if ident else "malhas reescritas (renumeracao)")
     # B. filamentos
-    n_esp = d["bicos"] if d["fixo"] else len(us)
+    n_esp = max(d["bicos"], len(us)) if d["fixo"] else len(us)
     n = len(cc["filament_colour"])
     print("      filamentos do original: %d definidos, usados %s, por mesa %s | mapa %s" % (len(co["filament_colour"]), us, mesas, mapa))
     chk(n == n_esp, "paleta com %d filamentos (esperado %d)" % (n, n_esp))

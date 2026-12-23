@@ -5,25 +5,49 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#061B3A">
 <title>Conversor 3MF | Formake Studio</title>
-<!-- Versão 2.0.0. Ao publicar mudanças, troque "?v=2.0.0" em todas as referências abaixo e no rodapé para o navegador baixar de novo. -->
+<!-- Versão 2.1.0. Ao publicar mudanças, troque "?v=2.1.0" em todas as referências abaixo e no rodapé para o navegador baixar de novo. -->
 
-<link rel="stylesheet" href="assets/fontes/fontes.css?v=2.0.0">
-<link rel="stylesheet" href="style.css?v=2.0.0">
+<link rel="stylesheet" href="assets/fontes/fontes.css?v=2.1.0">
+<link rel="stylesheet" href="style.css?v=2.1.0">
 </head>
-<body>
-<div class="page-shell">
+<body class="login-aberto">
+<div class="login-portao" id="login">
+  <div class="login-cartao">
+    <img src="assets/logo-formake.webp?v=2.1.0" alt="Formake Studio" class="login-logo" width="700" height="467">
+    <span class="login-eyebrow">ACESSO RESTRITO</span>
+    <h1>Conversor 3MF</h1>
+    <p>Informe a senha para acessar o conversor.</p>
+
+    <form id="form-login" class="login-form">
+      <label class="login-campo">
+        <span>Senha</span>
+        <div class="login-senha">
+          <input id="senha" type="password" autocomplete="current-password" placeholder="Digite sua senha" required>
+          <button id="mostrar-senha" type="button" class="login-mostrar" aria-label="Mostrar senha">Mostrar</button>
+        </div>
+      </label>
+
+      <div id="erro-login" class="login-erro" role="alert" hidden>Senha incorreta.</div>
+
+      <button type="submit" class="login-entrar">Entrar</button>
+    </form>
+  </div>
+</div>
+
+<div class="page-shell app-bloqueado" id="app" aria-hidden="true">
   <div class="glow glow-blue" aria-hidden="true"></div>
   <div class="glow glow-orange" aria-hidden="true"></div>
 
   <header class="topbar container">
     <a class="brand" href="https://formakestudio.com.br" aria-label="Formake Studio">
-      <img src="assets/logo-formake.webp?v=2.0.0" alt="Logo Formake Studio" width="700" height="467">
+      <img src="assets/logo-formake.webp?v=2.1.0" alt="Logo Formake Studio" width="700" height="467">
     </a>
     <span class="topbar-titulo">Conversor <span>3MF</span></span>
     <div class="status-pill">
       <span class="status-dot"></span>
       Roda no seu navegador
     </div>
+    <button type="button" class="secundario" id="bloquear">Bloquear</button>
   </header>
 
   <input type="file" id="arquivo" accept=".3mf">
@@ -76,11 +100,12 @@
     </div>
   </main>
 
-  <footer class="rodape">v2.0.0</footer>
+  <footer class="rodape">v2.1.0</footer>
 </div>
-<script src="js/perfis.js?v=2.0.0"></script>
-<script src="js/zip.js?v=2.0.0"></script>
-<script src="js/conversor.js?v=2.0.0"></script>
-<script src="js/app.js?v=2.0.0"></script>
+<script src="js/acesso.js?v=2.1.0"></script>
+<script src="js/perfis.js?v=2.1.0"></script>
+<script src="js/zip.js?v=2.1.0"></script>
+<script src="js/conversor.js?v=2.1.0"></script>
+<script src="js/app.js?v=2.1.0"></script>
 </body>
 </html>

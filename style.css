@@ -166,6 +166,11 @@ h1 span { color: var(--orange); text-shadow: 0 9px 30px rgba(255, 157, 0, 0.13);
 .cores { display: flex; flex-wrap: wrap; gap: 5px; }
 .cor { width: 20px; height: 20px; flex: none; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 6px; }
 .cor.fora { opacity: 0.3; }
+.mesas { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; margin-top: 14px; }
+.mesa { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 9px 12px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255, 255, 255, 0.035); }
+.mesa b { flex: none; max-width: 45%; overflow: hidden; font-size: 0.88rem; text-overflow: ellipsis; white-space: nowrap; }
+.mesa .cores { flex: 1; min-width: 0; }
+.mesa small { flex: none; color: var(--muted); font-size: 0.78rem; }
 
 /* lateral (impressora e download) + comparacao */
 .colunas { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 18px; align-items: start; }
@@ -356,6 +361,136 @@ main.container { padding-bottom: 40px; }
   font-size: 12px;
   opacity: 0.7;
 }
+
+/* tela de senha: mesmo visual da calculadora.formakestudio.com.br */
+body.login-aberto { overflow: hidden; }
+.app-bloqueado { visibility: hidden; }
+
+.login-portao {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 20px;
+  overflow-y: auto;
+  color: #17202a;
+  background:
+    radial-gradient(circle at top left, rgba(247, 155, 7, 0.18), transparent 32%),
+    radial-gradient(circle at top right, rgba(27, 103, 232, 0.16), transparent 32%),
+    linear-gradient(180deg, #f8f6f1 0%, #f1f5fb 100%);
+  font-family: "Inter", system-ui, sans-serif;
+  line-height: 1.5;
+}
+.login-cartao {
+  position: relative;
+  overflow: hidden;
+  width: min(100%, 440px);
+  padding: 32px;
+  border: 1px solid rgba(208, 219, 234, 0.95);
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.98);
+  box-shadow: 0 24px 60px rgba(22, 34, 56, 0.15);
+}
+.login-cartao::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 6px;
+  background: linear-gradient(90deg, #f79b07 0%, #ffcb3b 28%, #1b67e8 70%, #5891ff 100%);
+}
+.login-logo {
+  display: block;
+  width: calc(100% + 64px);
+  max-width: none;
+  height: auto;
+  margin: -32px -32px 30px;
+  padding: 34px 88px 30px;
+  object-fit: contain;
+  background:
+    radial-gradient(circle at 28% 20%, rgba(27, 103, 232, 0.20), transparent 38%),
+    linear-gradient(180deg, #082650 0%, #061f43 100%);
+  border-bottom: 3px solid transparent;
+  border-image: linear-gradient(90deg, #f79b07 0%, #ffb800 35%, #1b67e8 100%) 1;
+}
+.login-eyebrow {
+  display: inline-block;
+  margin-bottom: 6px;
+  color: #d97706;
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+.login-cartao h1 {
+  margin: 0 0 8px;
+  color: #17202a;
+  font-family: inherit;
+  font-size: clamp(1.8rem, 7vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: normal;
+  text-shadow: none;
+}
+.login-cartao p { margin: 0 0 22px; color: #606b79; font-weight: 700; }
+.login-form { display: grid; gap: 16px; }
+.login-campo { display: grid; gap: 7px; }
+.login-campo > span { font-size: 0.9rem; font-weight: 700; }
+.login-senha {
+  display: flex;
+  align-items: stretch;
+  overflow: hidden;
+  border: 1px solid #cfd8e5;
+  border-radius: 10px;
+  background: #fff;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.login-senha:focus-within { border-color: #1b67e8; box-shadow: 0 0 0 4px rgba(27, 103, 232, 0.12); }
+.login-senha input {
+  width: 100%;
+  min-width: 0;
+  height: 46px;
+  padding: 0 12px;
+  border: 0;
+  outline: none;
+  background: #fff;
+  color: #17202a;
+  font: inherit;
+}
+.login-mostrar {
+  min-height: 46px;
+  padding: 0 14px;
+  border: 0;
+  border-left: 1px solid #ffd79a;
+  background: #fff4df;
+  color: #d97706;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.login-erro {
+  margin-top: -4px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: #fff1f0;
+  color: #b42318;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.login-entrar {
+  width: 100%;
+  min-height: 48px;
+  border: 0;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #1b67e8 0%, #2d72ef 100%);
+  color: #fff;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.18s ease;
+}
+.login-entrar:hover { background: linear-gradient(135deg, #0f50bc 0%, #1b67e8 100%); transform: translateY(-1px); }
 
 @keyframes pulse {
   0%, 100% { transform: scale(1); opacity: 1; }
