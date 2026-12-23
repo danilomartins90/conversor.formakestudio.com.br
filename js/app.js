@@ -85,8 +85,10 @@ async function carregar(arquivo) {
     $('arquivo').value = '';
   }
   avisarArquivo('');
-  estado.projeto = projeto;
-  estado.filtro = null;
+  // Arquivo novo comeca do zero, como se a pagina tivesse sido recarregada.
+  Object.assign(estado, { projeto, destinoId: null, filtro: null, todosAbertos: false });
+  window.scrollTo(0, 0);
+  document.querySelector('.lateral').scrollTop = 0;
   $('inicio').hidden = true;
   $('trabalho').hidden = false;
   document.body.classList.add('com-projeto');

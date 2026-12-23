@@ -18,7 +18,7 @@ O conversor é uma página web que roda inteira no navegador: lê o 3MF da Bambu
 
 ## 2. Estado atual
 
-- Versão 2.1.0. Converte de ponta a ponta e passa nas validações automáticas (seção 10).
+- Versão 2.2.0. Converte de ponta a ponta e passa nas validações automáticas (seção 10).
 - Os perfis de destino vêm dos fatiadores oficiais das instalações do Windows do Danilo (seção 7).
 - Houve um app de desktop (Electron, AppImage e `.exe`) entre 2026-12-19 e 2026-12-23. Foi apagado a pedido do Danilo; o projeto voltou a ser só a página. O app continua no histórico do git (commit `2ba5f2b`).
 - Falta o Danilo confirmar, na tela dos fatiadores, que as alterações do autor aparecem destacadas em laranja (seção 11, item 1).
@@ -33,14 +33,15 @@ As regras gerais dele estão em `~/.claude/CLAUDE.md` e são carregadas sozinhas
 - **Só versão oficial.** Nada de branch de desenvolvimento como fonte (no Orca, usar a tag `v2.5.4` e conferir `version.inc`).
 - **Ao abrir o convertido, o fatiador tem que destacar em laranja o que o autor mudou.** Para isso o nome do perfil de processo tem que ser o de um perfil de sistema daquele fatiador.
 - **Uma impressora de destino por vez**, e **o projeto inteiro num arquivo** (todas as mesas juntas).
-- **Tela**: layout de tela inteira, comparação lado a lado, colunas e valores centralizados, observação ("✓ levado", "adaptado") à direita da caixa do valor, visual do site formakestudio.com.br.
+- **Tela**: layout de tela inteira, comparação lado a lado, colunas e valores centralizados, observação ("✓ levado", "adaptado") à direita da caixa do valor.
+- **Cores: as da tela de senha em todo o conversor** (tema claro da calculadora.formakestudio.com.br), pedido de 2026-12-23 para manter um padrão. Antes a página era azul-marinho escura, com o visual do site formakestudio.com.br. O logo tem letras brancas, por isso fica num bloco azul-marinho, como no cartão da senha.
 - **Tela de senha igual à da calculadora** (calculadora.formakestudio.com.br), pedida em 2026-12-23 "só para evitar bots". Sem rodapé de atribuição (pedido de 2026-12-18).
 
 ## 4. Arquivos
 
 ```
 index.html            a página (abre também com dois cliques, direto do disco)
-style.css             visual do site formakestudio.com.br
+style.css             tema claro, com as cores da tela de senha (variáveis em :root)
 assets/logo-formake.webp
 assets/fontes/        Baloo 2 e Inter (woff2, latin e latin-ext, licença OFL) e fontes.css
 js/
@@ -64,7 +65,7 @@ Atenção: com `.nojekyll`, tudo que está no repositório fica acessível pelo 
 
 ### Versão e cache
 
-Todas as referências locais do `index.html` (CSS das fontes, CSS, os dois logos e os 5 scripts) levam `?v=2.1.0`, e o rodapé mostra `v2.1.0` (para conferir qual versão está no ar). A cada publicação com mudança, subir a versão em todas as referências e no rodapé de uma vez. Arquivo novo referenciado no `index.html` também leva o `?v=`. O GitHub Pages serve o `index.html` com cache curto, então isso basta.
+Todas as referências locais do `index.html` (CSS das fontes, CSS, os dois logos e os 5 scripts) levam `?v=2.2.0`, e o rodapé mostra `v2.2.0` (para conferir qual versão está no ar). A cada publicação com mudança, subir a versão em todas as referências e no rodapé de uma vez. Arquivo novo referenciado no `index.html` também leva o `?v=`. O GitHub Pages serve o `index.html` com cache curto, então isso basta.
 
 ## 5. Como um 3MF da Bambu é por dentro
 
@@ -239,6 +240,7 @@ Acrescentar uma entrada em `DESTINOS` com o `fatiador` e os nomes (campo `name` 
   - Área principal: placar ("39 levados · 1 adaptado · nenhum ficou para trás"), "Para conferir" (só os ajustes que não vão exatamente como o autor deixou, com aba e grupo) e a lista completa recolhida em "Ver todos os N ajustes do autor": tabela `Ajuste | impressora do autor | impressora de destino`, agrupada pelas abas do fatiador, com filtro por aba e as seções "Sem aba própria", "Só no Bambu Studio" e "Por objeto".
 - Antes de escolher a impressora, só o número de ajustes do autor e a lista completa recolhida.
 - Nomes de ajustes e valores em português, como na tela do fatiador, com o inglês embaixo. Os de "Só no Bambu Studio" ficam com o nome técnico (decisão do Danilo).
+- **Trocar de arquivo começa do zero**, como recarregar a página (pedido de 2026-12-23): desmarca a impressora, fecha a lista completa, limpa o filtro de aba e o status do download e volta a rolagem para o topo.
 - Se a leitura de um arquivo novo falhar, o projeto aberto continua na tela.
 - Abaixo de 1200 px tudo empilha numa coluna; abaixo de 720 px a tabela vira cartões.
 
@@ -279,10 +281,10 @@ node tools/testes/navegador.js "$PWD" $T "$EX"               # página real no C
 ```
 
 - `validar_convertidos.py`: validador independente em Python (não usa o código JS). Confere zip íntegro, mesmas entradas, só os arquivos esperados mudaram, malhas idênticas, cores e matriz de purga, posição de cada objeto pela fórmula, extrusoras renumeradas e ajustes do autor com o mesmo valor.
-- `navegador.js`: abre o `index.html`, testa a senha (errada, certa e liberação depois de recarregar), carrega arquivos, escolhe e troca de impressora, baixa, testa arquivo inválido, mede a geometria e tira screenshots. Precisa do `google-chrome`. Se uma rodada anterior deixar um Chrome headless aberto na mesma porta, a seguinte se conecta a ele e o teste de senha falha: encerrar o processo antes.
+- `navegador.js`: abre o `index.html`, testa a senha (errada, certa e liberação depois de recarregar), confere que trocar de arquivo zera a tela, carrega arquivos, escolhe e troca de impressora, baixa, testa arquivo inválido, mede a geometria e tira screenshots. Precisa do `google-chrome`. Se uma rodada anterior deixar um Chrome headless aberto na mesma porta, a seguinte se conecta a ele e o teste de senha falha: encerrar o processo antes.
 - `comparar_gcode.py <a.gcode> <b.gcode>`: compara estatísticas, configuração e movimentos de dois G-codes.
 
-Última rodada (2026-12-23, versão 2.1.0, já sem a trava da Creator 5): 27 arquivos (9 originais × 3 impressoras); o validador passou em todos, a pintura fez ida e volta sem diferença, e o `navegador.js` passou (inclusive a senha) sem rolagem horizontal. O `conferir_caixas.py` mostra peças passando da borda num dos modelos grandes, o que é esperado (não há rearranjo; a página avisa).
+Última rodada (2026-12-23, versão 2.1.0, já sem a trava da Creator 5; o `navegador.js` rodou de novo na 2.2.0, com o tema claro e o teste de troca de arquivo): 27 arquivos (9 originais × 3 impressoras); o validador passou em todos, a pintura fez ida e volta sem diferença, e o `navegador.js` passou (inclusive a senha) sem rolagem horizontal. O `conferir_caixas.py` mostra peças passando da borda num dos modelos grandes, o que é esperado (não há rearranjo; a página avisa).
 
 ### Fatiar de verdade, pela linha de comando
 

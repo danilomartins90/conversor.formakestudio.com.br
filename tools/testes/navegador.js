@@ -59,7 +59,14 @@ const espera = (ms) => new Promise(r => setTimeout(r, ms));
     for (let k = 0; k < 600; k++) { const s = document.getElementById('status-conversao'); if (s.classList.contains('ok') || s.classList.contains('erro')) break; await new Promise(r => setTimeout(r, 100)); } return document.getElementById('status-conversao').textContent + ' | ' + window.__b; })()`);
   console.log('baixar:', r);
   console.log('arquivo invalido com projeto aberto:', JSON.stringify(await soltarArquivo('lixo.3mf', true)), '| linhas continuam:', await js(`document.querySelectorAll('.comp-linha').length`));
-  console.log('trocar para Mini Jesus:', JSON.stringify(await soltarArquivo('Mini+Jesus+Otimizado.3mf')), '| impressora mantida:', await js(`[...document.querySelectorAll('.opcao.ativa b')].map(b => b.textContent).join(',')`), '| placar:', await js(`[...document.querySelectorAll('.ponto')].map(p => p.textContent).join(' / ')`));
+  // Trocar de arquivo zera tudo: impressora, lista aberta, filtro, status e rolagem.
+  await js(`(() => { document.querySelector('.todos > summary').click(); const abas = document.querySelectorAll('.aba'); if (abas[1]) abas[1].click(); window.scrollTo(0, 400); })()`);
+  console.log('antes de trocar: lista aberta', await js(`document.querySelector('.todos').open`), '| filtro', await js(`(document.querySelector('.aba[aria-selected="true"]') || {}).textContent || ''`));
+  console.log('trocar para Mini Jesus:', JSON.stringify(await soltarArquivo('Mini+Jesus+Otimizado.3mf')));
+  const zerado = await js(`(() => ({ impressora: [...document.querySelectorAll('.opcao.ativa')].length, conversaoOculta: document.getElementById('conversao').hidden, status: document.getElementById('status-conversao').textContent, listaAberta: document.querySelector('.todos').open, rolagem: window.scrollY, titulo: document.getElementById('titulo-comparacao').textContent }))()`);
+  console.log('depois de trocar:', JSON.stringify(zerado), '| zerou:', !zerado.impressora && zerado.conversaoOculta && !zerado.status && !zerado.listaAberta && zerado.rolagem === 0);
+  await js(`document.querySelectorAll('.opcao')[1].click()`);
+  console.log('Mini Jesus na AD5X | placar:', await js(`[...document.querySelectorAll('.ponto')].map(p => p.textContent).join(' / ')`));
   await foto('t4-mini-inteira.png', 1600, 900, true);
   await js(`document.querySelector('.todos > summary').click()`);
   await foto('t4b-mini-lista-aberta.png', 1600, 900, true);
