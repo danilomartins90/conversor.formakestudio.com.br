@@ -18,7 +18,7 @@ O conversor é uma página web que roda inteira no navegador: lê o 3MF da Bambu
 
 ## 2. Estado atual
 
-- Versão 2.2.1. Converte de ponta a ponta e passa nas validações automáticas (seção 10).
+- Versão 2.2.2. Converte de ponta a ponta e passa nas validações automáticas (seção 10).
 - Os perfis de destino vêm dos fatiadores oficiais das instalações do Windows do Danilo (seção 7).
 - Houve um app de desktop (Electron, AppImage e `.exe`) entre 2026-12-19 e 2026-12-23. Foi apagado a pedido do Danilo; o projeto voltou a ser só a página. O app continua no histórico do git (commit `2ba5f2b`).
 - Falta o Danilo confirmar, na tela dos fatiadores, que as alterações do autor aparecem destacadas em laranja (seção 11, item 1).
@@ -34,7 +34,7 @@ As regras gerais dele estão em `~/.claude/CLAUDE.md` e são carregadas sozinhas
 - **Ao abrir o convertido, o fatiador tem que destacar em laranja o que o autor mudou.** Para isso o nome do perfil de processo tem que ser o de um perfil de sistema daquele fatiador.
 - **Uma impressora de destino por vez**, e **o projeto inteiro num arquivo** (todas as mesas juntas).
 - **Tela**: layout de tela inteira, comparação lado a lado, colunas e valores centralizados, observação ("✓ levado", "adaptado") à direita da caixa do valor.
-- **Cores: as da tela de senha em todo o conversor** (tema claro da calculadora.formakestudio.com.br), pedido de 2026-12-23 para manter um padrão. Antes a página era azul-marinho escura, com o visual do site formakestudio.com.br. O logo tem letras brancas, por isso fica num bloco azul-marinho, como no cartão da senha.
+- **Cores: as da tela de senha em todo o conversor** (tema claro da calculadora.formakestudio.com.br), pedido de 2026-12-23 para manter um padrão. Antes a página era azul-marinho escura, com o visual do site formakestudio.com.br. O logo aparece só na tela de senha (pedido de 2026-12-23); o topo do conversor não tem logo.
 - **Tela de senha igual à da calculadora** (calculadora.formakestudio.com.br), pedida em 2026-12-23 "só para evitar bots". Sem rodapé de atribuição (pedido de 2026-12-18).
 
 ## 4. Arquivos
@@ -65,7 +65,7 @@ Atenção: com `.nojekyll`, tudo que está no repositório fica acessível pelo 
 
 ### Versão e cache
 
-Todas as referências locais do `index.html` (CSS das fontes, CSS, os dois logos e os 5 scripts) levam `?v=2.2.1`, e os dois rodapés (o da tela de senha e o do conversor) mostram `v2.2.1` (para conferir qual versão está no ar). A cada publicação com mudança, subir a versão em todas as referências e nos dois rodapés de uma vez. Arquivo novo referenciado no `index.html` também leva o `?v=`. O GitHub Pages serve o `index.html` com cache curto, então isso basta.
+Todas as referências locais do `index.html` (CSS das fontes, CSS, o logo da tela de senha e os 5 scripts) levam `?v=2.2.2`, e os dois rodapés (o da tela de senha e o do conversor) mostram `v2.2.2` (para conferir qual versão está no ar). A cada publicação com mudança, subir a versão em todas as referências e nos dois rodapés de uma vez. Arquivo novo referenciado no `index.html` também leva o `?v=`. O GitHub Pages serve o `index.html` com cache curto, então isso basta.
 
 ## 5. Como um 3MF da Bambu é por dentro
 
