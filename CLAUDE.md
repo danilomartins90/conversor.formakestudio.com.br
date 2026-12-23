@@ -18,7 +18,7 @@ O conversor é uma página web que roda inteira no navegador: lê o 3MF da Bambu
 
 ## 2. Estado atual
 
-- Versão 2.2.0. Converte de ponta a ponta e passa nas validações automáticas (seção 10).
+- Versão 2.2.1. Converte de ponta a ponta e passa nas validações automáticas (seção 10).
 - Os perfis de destino vêm dos fatiadores oficiais das instalações do Windows do Danilo (seção 7).
 - Houve um app de desktop (Electron, AppImage e `.exe`) entre 2026-12-19 e 2026-12-23. Foi apagado a pedido do Danilo; o projeto voltou a ser só a página. O app continua no histórico do git (commit `2ba5f2b`).
 - Falta o Danilo confirmar, na tela dos fatiadores, que as alterações do autor aparecem destacadas em laranja (seção 11, item 1).
@@ -65,7 +65,7 @@ Atenção: com `.nojekyll`, tudo que está no repositório fica acessível pelo 
 
 ### Versão e cache
 
-Todas as referências locais do `index.html` (CSS das fontes, CSS, os dois logos e os 5 scripts) levam `?v=2.2.0`, e o rodapé mostra `v2.2.0` (para conferir qual versão está no ar). A cada publicação com mudança, subir a versão em todas as referências e no rodapé de uma vez. Arquivo novo referenciado no `index.html` também leva o `?v=`. O GitHub Pages serve o `index.html` com cache curto, então isso basta.
+Todas as referências locais do `index.html` (CSS das fontes, CSS, os dois logos e os 5 scripts) levam `?v=2.2.1`, e os dois rodapés (o da tela de senha e o do conversor) mostram `v2.2.1` (para conferir qual versão está no ar). A cada publicação com mudança, subir a versão em todas as referências e nos dois rodapés de uma vez. Arquivo novo referenciado no `index.html` também leva o `?v=`. O GitHub Pages serve o `index.html` com cache curto, então isso basta.
 
 ## 5. Como um 3MF da Bambu é por dentro
 
