@@ -8,7 +8,7 @@ const ab = (b) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
 (async () => {
   const sufixos = Object.values(PERFIS.destinos).map(d => '_' + d.nome.replace(/[^A-Za-z0-9]+/g, '_') + '.3mf');
   let iguais = 0, total = 0; const difs = {};
-  // fora: convertidos nossos e os da ferramenta de referencia (_projeto_, _0.4_nozzle)
+  // fora: arquivos que ja sao convertidos (sufixo de impressora, _projeto_, _nozzle)
   for (const orig of fs.readdirSync(P).filter(a => /\.3mf$/i.test(a) && !sufixos.some(s => a.endsWith(s)) && !/_projeto_|_nozzle\.3mf$/.test(a))) {
     fs.copyFileSync(path.join(P, orig), path.join(OUT, orig));
     const p = await C.abrir(ab(fs.readFileSync(path.join(P, orig))), orig);

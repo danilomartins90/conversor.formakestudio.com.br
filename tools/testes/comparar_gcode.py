@@ -1,7 +1,7 @@
 """Compara dois G-codes fatiados pelo mesmo fatiador: estatisticas, configuracao gravada no fim
 do arquivo e movimentos.
 
-Uso: python3 tools/testes/comparar_gcode.py <nosso.gcode> <referencia.gcode>
+Uso: python3 tools/testes/comparar_gcode.py <nosso.gcode> <outro.gcode>
 
 Os G-codes saem do proprio fatiador pela linha de comando (ver CLAUDE.md, secao 11).
 """
