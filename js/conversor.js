@@ -17,6 +17,8 @@ const CAMADAS = 'Metadata/custom_gcode_per_layer.xml';
 const COR_VAGA = '#898989';
 const PURGA_PADRAO = '280';
 const MARGEM_TORRE = 6;
+// Um objeto com mais cores que isso nao se imprime em nenhuma das impressoras: a pagina alerta ao abrir.
+const MAX_CORES_POR_OBJETO = 4;
 
 // Perfil do autor x perfil de fabrica da impressora de origem: estas chaves sao
 // copiadas como estao...
@@ -444,12 +446,26 @@ async function abrir(buffer, nomeArquivo, aoProgredir) {
   }
   if (!globais.size) globais.add(1);
 
+  // A troca de filamento por camada vale para a mesa inteira, entao conta para os objetos dela.
+  const objetosComCoresDemais = [];
+  for (const id of new Set([...Object.keys(objetos).map(Number), ...itens])) {
+    const doObjeto = mesas.filter((m) => m.objetos.includes(id));
+    const s = filamentosDoObjeto(id);
+    doObjeto.forEach((m) => (trocas[m.id] || []).forEach((f) => s.add(f)));
+    if (s.size > MAX_CORES_POR_OBJETO) {
+      objetosComCoresDemais.push({ nome: (objetos[id] || {}).nome || '', mesas: doObjeto.map((m) => m.id), filamentos: ordenar(s) });
+    }
+  }
+
+  objetosComCoresDemais.sort((a, b) => b.filamentos.length - a.filamentos.length);
+
   return {
     nome: nomeArquivo || 'projeto.3mf',
     entradas, cfg, modeloXml, ajustesXml, camadasXml,
     metadados: lerMetadados(modeloXml),
     mesas,
     objetos,
+    objetosComCoresDemais,
     totalFilamentos,
     // Com pintura que nao deu para ler, a renumeracao poderia trocar cores: mantem todos.
     usados: ilegivel ? Array.from({ length: totalFilamentos }, (_, i) => i + 1) : ordenar(globais),
@@ -502,7 +518,8 @@ function planejar(projeto, destino) {
       ' (filamento ' + naoPla.join(', ') + '). O arquivo convertido sai com perfil de PLA: troque o filamento no fatiador.');
   }
   if (projeto.pinturaIlegivel) {
-    avisos.push('Parte da pintura não pôde ser lida; todos os filamentos do projeto foram mantidos.');
+    avisos.push('Parte da pintura não pôde ser lida; todos os filamentos do projeto foram mantidos. ' +
+      'A contagem de cores por objeto pode estar incompleta: confira no fatiador.');
   }
 
   const origem = projeto.cfg.filament_colour || [];
@@ -764,6 +781,7 @@ async function converter(projeto, destino, aoProgredir) {
 
 const Conversor = {
   abrir, previa, converter, nomeDeSaida, retangulo, ajustesDoAutor, canonico, mesmoAjuste, traduzir, aceito,
+  MAX_CORES_POR_OBJETO,
   // expostos para teste
   percorrerPintura, lerPintura, reescreverMalha, criarVarredor, emPedacos,
 };

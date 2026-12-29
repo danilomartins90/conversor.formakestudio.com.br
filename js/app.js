@@ -96,6 +96,7 @@ async function carregar(arquivo) {
   $('tamanho-arquivo').textContent = tamanho(arquivo.size) + ' · ' + (projeto.mesas.length === 1 ? '1 mesa' : projeto.mesas.length + ' mesas');
   mostrarResumo();
   mostrarDestinos();
+  alertarCores();
 }
 
 // Modelo, autor, impressora e perfil de origem, as cores e as cores de cada mesa.
@@ -123,6 +124,26 @@ function mostrarResumo() {
       const nome = 'Mesa ' + m.id + (tem(m.nome) ? ' · ' + semEntidades(m.nome) : '');
       return el('div', { class: 'mesa' }, el('b', { title: nome }, nome), cores, el('small', null, contagem(m.filamentos.length)));
     })));
+}
+
+// Objeto com mais cores do que as impressoras aceitam: so alerta, a conversao continua liberada.
+function alertarCores() {
+  const p = estado.projeto, objetos = p.objetosComCoresDemais, max = Conversor.MAX_CORES_POR_OBJETO;
+  const janela = $('alerta-cores');
+  if (janela.open) janela.close();
+  if (!objetos.length) return;
+  $('alerta-titulo').textContent = objetos.length === 1
+    ? 'Este 3MF tem um objeto com ' + contagem(objetos[0].filamentos.length)
+    : 'Este 3MF tem ' + objetos.length + ' objetos com mais de ' + max + ' cores';
+  $('alerta-texto').textContent = 'Suas impressoras imprimem no máximo ' + max + ' cores no mesmo objeto. Você pode converter mesmo assim, mas vai precisar reduzir as cores antes de imprimir.';
+  $('alerta-lista').replaceChildren(...objetos.map((o) => {
+    const cores = el('span', { class: 'cores' });
+    o.filamentos.forEach((f) => cores.append(cor((p.cfg.filament_colour || [])[f - 1], 'Filamento ' + f)));
+    const onde = o.mesas.length ? (o.mesas.length === 1 ? 'mesa ' : 'mesas ') + o.mesas.join(', ') : '';
+    return el('li', null, el('b', null, semEntidades(o.nome) || 'Objeto sem nome'),
+      el('small', null, [onde, contagem(o.filamentos.length)].filter(tem).join(' · ')), cores);
+  }));
+  janela.showModal();
 }
 
 /* ---------- impressora, previa e download ---------- */
